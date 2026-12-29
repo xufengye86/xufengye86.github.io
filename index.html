@@ -1,211 +1,132 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="zh-CN" id="top">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>SQL 跑通了，为什么结果还会错？｜智能问数、ChatBI 与本体语义层 · Elina 的数据治理集合</title>
-<meta name="description" content="从智能问数到 ChatBI，用一次广告点击率的计算，看懂本体和语义层如何帮我们把数算对。">
+<title>文章目录｜Elina 的数据治理集合</title>
+<meta name="description" content="Elina 的数据治理集合。用可以复算的案例，讨论智能问数、广告特征一致性、领域本体和高质量数据集建设。">
 <meta name="author" content="Elina">
-<meta property="og:title" content="SQL 跑通了，为什么结果还会错？">
-<meta property="og:description" content="从智能问数到 ChatBI，用一次广告点击率的计算，看懂本体和语义层如何帮我们把数算对。">
-<meta property="og:type" content="article">
+<meta property="og:title" content="Elina 的数据治理集合">
+<meta property="og:description" content="Elina 的数据治理集合。用可以复算的案例，讨论智能问数、广告特征一致性、领域本体和高质量数据集建设。">
+<meta property="og:type" content="website">
+<link rel="canonical" href="https://xufengye86.github.io/">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40' fill='none' aria-hidden='true'><path d='M3 9 17 14v21L3 30Z' fill='royalblue'/><path d='M37 9 23 14v21l14-5Z' fill='royalblue'/><path d='M20 29V11L9 6v4' stroke='royalblue' stroke-width='2.1' stroke-linejoin='round'/><path d='M20 11 32 4v5' stroke='royalblue' stroke-width='2.1' stroke-linejoin='round'/></svg>">
 <script>try{document.documentElement.dataset.theme=localStorage.getItem('notes-theme')||'light'}catch{}</script>
-<style>:root{--paper:#fff;--ink:#172744;--body:#2b3b54;--hint:#5b6b81;--line:#dce5ef;--blue:#2358d6;--soft:#f1f6ff;--faint:#f6f8fc;--rule:#e5edfa;--bar:#fffefa;--grid:#9ab6e7;--code:#eef3f9;--cover:#f4f8ff;color-scheme:light}
+<script>
+function openEarlierChapter() {
+ const id = location.hash.slice(1);
+ if (["case", "chatbi", "model", "sql", "test", "review", "option0", "option1", "option2", "copy"].includes(id)) location.replace('./chatbi/' + location.search + '#' + id);
+}
+openEarlierChapter();
+addEventListener('hashchange', openEarlierChapter);
+</script>
+<style>
+:root{--paper:#fff;--ink:#172744;--body:#2b3b54;--hint:#5b6b81;--line:#dce5ef;--blue:#2358d6;--soft:#f1f6ff;--faint:#f6f8fc;--rule:#e5edfa;--bar:#fffefa;--grid:#9ab6e7;--code:#eef3f9;--cover:#f4f8ff;color-scheme:light}
 [data-theme=dark]{--paper:#111b2b;--ink:#f0f5ff;--body:#d3dfed;--hint:#a8bbd4;--line:#344762;--blue:#94bcff;--soft:#1b3050;--faint:#172639;--rule:#293b54;--grid:#5176ae;--code:#1d314b;--cover:#14243f;color-scheme:dark}
 *{box-sizing:border-box}
-html{scroll-padding-top:95px;scroll-behavior:smooth}
-body{margin:0;color:var(--body);background:var(--paper);font:1rem/1.9 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;-webkit-font-smoothing:antialiased}
-button,a{font:inherit;touch-action:manipulation;color:inherit}button{cursor:pointer;display:inline-flex;justify-content:center;align-items:center;gap:8px;padding:0;border:none;background:none}a{text-decoration:none}a:focus-visible,button:focus-visible{outline:3px solid var(--blue);outline-offset:4px}
-.wrap{width:min(1104px,89%);margin:auto}
-header{position:sticky;z-index:10;top:0;background:var(--paper);border-bottom:1px solid var(--line)}
-header .wrap,nav,.brand,.meta,.meta span,.tools,.tools a,.foot,.bar,.icontext{display:flex;align-items:center}
-header .wrap,.foot,.bar{justify-content:space-between}header .wrap{height:70px}
+html{scroll-padding-top:86px}
+body{background:var(--paper);margin:0;color:var(--body);font:1rem/1.65 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;-webkit-font-smoothing:antialiased}
+a{color:inherit;text-decoration:none}
+button,summary,a{touch-action:manipulation}
+button,summary{cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:.55rem;color:var(--blue);font:inherit;background:none;border:0;padding:0}
+summary{list-style:none}
+summary::-webkit-details-marker{display:none}
+a:focus-visible,button:focus-visible,summary:focus-visible{outline:3px solid var(--blue);outline-offset:4px;border-radius:4px}
+.wrap{width:min(1032px,89%);margin:auto}
+header{border-bottom:1px solid var(--line);background:var(--paper);position:sticky;top:0;z-index:5}
+header .wrap,.brand,.intro,.heading,.topic,footer{display:flex;align-items:center}
+header .wrap,.intro,footer{justify-content:space-between}
+header .wrap{height:70px}
 .brand{gap:11px;color:var(--ink);font-size:1.17rem;font-weight:700;letter-spacing:.025em}
 .brand svg{width:37px;height:39px;color:var(--blue)}
-nav{gap:26px;font-size:.94rem}nav button{height:42px;color:var(--ink)}nav button:hover,.tools a:hover,.tools button:hover,footer a:hover{color:var(--blue)}
-.icon{width:19px;height:19px;flex-shrink:0}.round{width:38px;border-radius:50%}.round:hover{background:var(--soft)}
-.divider{height:17px;border-left:1px solid var(--line);margin:0 -9px 0 -5px}
-#meter{bottom:-1px;left:0;position:absolute;height:2px;background:var(--blue);width:0}
-.hero{position:relative;overflow:hidden;background:var(--cover);border-bottom:1px solid var(--rule)}
-.hero .wrap{display:grid;grid-template-columns:1.35fr 1fr;align-items:center;position:relative;min-height:400px;padding:44px 0 46px}
-.kicker{display:flex;align-items:center;gap:13px;color:var(--blue);font-size:.9rem;font-weight:600;letter-spacing:.05em}
-.kicker:before{content:"";width:27px;border-top:3px solid currentColor}.kicker i{width:3px;height:3px;border-radius:6px;background:var(--blue)}
-h1,h2,h3,strong{color:var(--ink);font-weight:700}h1{line-height:1.23;margin:16px 0 18px;font-size:clamp(2.45rem,4vw,3.32rem);letter-spacing:-.025em}h1 span{font-family:Arial,sans-serif;letter-spacing:-.045em}
-.intro{max-width:30em;margin:0;font-size:1.08rem;color:var(--body);line-height:1.82;letter-spacing:.008em}
-.meta{font-size:.88rem;gap:23px;color:var(--hint);margin-top:22px;font-variant-numeric:tabular-nums}
-.meta span{gap:7px}.meta svg{width:16px;height:16px}
-.art{position:relative;display:grid;place-items:center;margin-left:4%}.art:before{content:"";position:absolute;inset:-15% -25%;background:radial-gradient(var(--grid) .88px,transparent 1px) 0 0/17px 17px;mask-image:radial-gradient(ellipse,#000 8%,transparent 70%);opacity:.66}.art svg{position:relative;width:100%;max-width:439px}
-main.wrap{display:grid;grid-template-columns:230px minmax(0,756px);gap:clamp(40px,6vw,87px);padding-top:54px;padding-bottom:70px}
-aside{align-self:start;position:sticky;top:112px}
-.tochead{display:flex;align-items:center;gap:9px;font-weight:650;font-size:1rem;color:var(--ink);margin-bottom:16px}
-.toc a{display:block;color:var(--hint);padding:8px 0 8px 18px;border-left:2px solid var(--line);font-size:.92rem;line-height:1.6}
-.toc a:hover,.toc a[aria-current=true]{color:var(--blue);background:linear-gradient(90deg,var(--soft),transparent);border-color:var(--blue)}
-.toc a[aria-current=true]{font-weight:600}
-.tools{border-top:1px solid var(--line);margin:24px 0 0;padding-top:19px;display:grid;justify-items:start;gap:11px;font-size:.91rem;color:var(--hint)}
-.tools a,.tools button{gap:9px}.tools svg{width:17px}
-article{min-width:0;font-size:1.075rem;letter-spacing:.009em}article h2{font-size:1.62rem;letter-spacing:-.015em;line-height:1.5;margin:0 0 19px}article p{margin:0 0 18px}
-article h3{font-size:1.1rem;margin:22px 0 6px}
-article section + section{margin-top:43px;padding-top:39px;border-top:1px solid var(--line)}
-article a{color:var(--blue);text-decoration:underline;text-decoration-color:color-mix(in srgb,var(--blue),transparent 60%);text-underline-offset:4px}
-article a:hover{text-decoration-color:currentColor}ul{padding-left:1.28em}li{margin-bottom:12px}li::marker{color:var(--blue)}
-table{width:100%;overflow:hidden;border-collapse:separate;border-spacing:0;border:1px solid var(--line);border-radius:11px;font-size:.973rem;line-height:1.73;margin:22px 0;font-variant-numeric:tabular-nums}
-th,td{padding:12px 17px;vertical-align:top}th{background:var(--soft);color:var(--ink);font-weight:620}td{border-top:1px solid var(--line)}
-#model td:first-child{width:25%;color:var(--ink);font-weight:600}#test td:first-child{width:42%}#case td:first-child{font-weight:650}
-blockquote{margin:25px 0 0;border-left:3px solid var(--blue);padding:11px 18px;background:var(--soft);color:var(--ink);font-size:1.01rem}
-blockquote p{margin:0}blockquote+p{margin-top:20px}
-.calc{margin:16px 0 26px;border:1px solid var(--line);border-radius:13px;overflow:hidden}
-.calc .choices{display:grid;grid-template-columns:repeat(3,1fr);border-bottom:1px solid var(--line);background:var(--faint)}
-.choices button{font-size:1.25rem;font-weight:650;padding:9px 2px;color:var(--hint);font-variant-numeric:tabular-nums}
-.choices button:focus-visible{outline-offset:-4px}.choices button+button{border-left:1px solid var(--line)}
-.choices button:hover{background:var(--soft);color:var(--blue)}
-.choices button[aria-pressed=true]{color:white;background:#285de4}
-.outcome{padding:20px 24px 22px}.outcome h3{margin-top:0}.outcome p{margin:0;font-size:1rem}
-.bar{background:#213753;padding:8px 20px;color:#d1defc;font: .86rem/1.7 ui-monospace,monospace}.bar button{font: .88rem/1.7 sans-serif;padding:4px 0}.bar button:hover{text-decoration:underline}.bar .icon{width:16px}
-.sql{overflow:hidden;margin:22px 0;border-radius:11px}pre{overflow:auto;background:#15283f;color:#eef4ff;margin:0;padding:20px;font: .91rem/1.83 ui-monospace,SFMono-Regular,Consolas,monospace;letter-spacing:0}code{font:inherit}.kw{color:#8cc9ff}.str{color:#ffce8b}
-.foot{border-top:1px solid var(--line);font-size:.92rem;padding:24px 0 42px;color:var(--hint)}.foot a{color:var(--blue)}
-dialog{background:var(--paper);color:var(--body);border:1px solid var(--line);border-radius:16px;box-shadow:0 15px 80px #08244426;width:min(92vw,400px);padding:24px}dialog::backdrop{background:#071f4180}dialog .tochead{justify-content:space-between;margin:0 0 12px;font-size:1.12rem}
-body:has(dialog[open]){overflow:hidden}.visually{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-[hidden]{display:none!important}
-@media(max-width:1000px){.hero .wrap{grid-template-columns:1.25fr 1fr;min-height:0}.hero h1{font-size:clamp(2rem,4.3vw,2.65rem)}.intro{font-size:1rem}.art{margin-left:0}main.wrap{grid-template-columns:195px minmax(0,1fr);gap:35px}.toc a{font-size:.875rem;padding-left:12px}article{font-size:1.025rem}td,th{padding:11px 12px}}
-@media(max-width:820px){aside{display:none}main.wrap{display:block;padding-top:36px;max-width:700px}header .wrap{height:62px}nav{gap:19px}.brand{font-size:1.05rem;gap:8px}.brand svg{width:31px}.hero .wrap{padding:40px 0}.hero h1{font-size:clamp(1.9rem,4.6vw,2.5rem)}.meta{margin-top:16px;gap:16px;font-size:.82rem}.intro{font-size:1rem}article h2{font-size:1.38rem}.divider{display:none}html{scroll-padding-top:77px}}
-@media(max-width:650px){.wrap{width:89%}.hero .wrap{display:block;padding:31px 0 27px}.hero h1{font-size:clamp(1.83rem,7.85vw,2.48rem);margin:13px 0;line-height:1.3}.art{width:min(73vw,278px);margin:13px auto -8px}.meta{margin-top:15px}.kicker{font-size:.83rem}.intro{font-size:.97rem;line-height:1.8}.brand{font-size:1rem}nav{gap:13px;font-size:.9rem}nav .long{display:none}.round{width:26px}main.wrap{padding:30px 0}article h2{font-size:1.32rem;margin-bottom:14px}article{font-size:1rem}article section+section{margin-top:31px;padding-top:30px}th,td{padding:10px 9px}table{border-radius:8px;font-size:.9rem}#case table{font-size:clamp(.78rem,3.4vw,.93rem);letter-spacing:0}#case td,#case th{padding:10px 5px}#case td:nth-child(2){max-width:6.5em}#model td:first-child{width:27%}.outcome{padding:15px}.outcome h3{font-size:1rem}.choices button{font-size:1.08rem}blockquote{font-size:.98rem}pre{font-size:.82rem;padding:14px}.foot{font-size:.83rem}}
-@media(max-width:365px){.brand{gap:4px;font-size:.94rem}.brand svg{width:25px}nav{gap:10px}#case td,#case th{padding:8px 3px}.foot{flex-wrap:wrap;gap:16px}}
-@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
-@media print{header,aside,dialog,.art,.choices,.bar,footer{display:none!important}.wrap,.hero .wrap,main.wrap{display:block;min-height:0;width:auto;padding:0}.hero{background:transparent;border:0}article h2,h1{break-after:avoid}pre{white-space:pre-wrap;overflow-wrap:anywhere}body,html,body *{color:#121f31!important;background:white!important}article{font-size:11pt}.hero h1{font-size:22pt}.outcome[hidden]{display:block!important}.outcome{padding:8px}section+section{margin-top:10px!important;padding-top:15px!important}.outcome,tr,blockquote{break-inside:avoid}table{font-size:10pt}}
-.series{display:flex;align-items:stretch;gap:35px;font-size:.94rem;min-height:53px}
-.series a{display:flex;align-items:center;gap:10px;padding:10px 1px;border-bottom:3px solid transparent;line-height:1.55;color:var(--hint)}
-.series a[aria-current=page],.series a:hover{color:var(--blue);border-color:var(--blue)}
-.series a[aria-current=page]{font-weight:650}
-.series b{font-weight:500;font-size:.8rem}
-.hero{border-top:1px solid var(--rule)}
-nav.series span{white-space:nowrap}
-.lab{border:1px solid var(--line);border-radius:14px;background:var(--paper);padding:22px 25px;margin:22px 0 26px;font-size:.97rem;font-variant-numeric:tabular-nums}
-.labhead,.compare{display:flex;align-items:center;justify-content:space-between;gap:8px}.labhead{color:var(--ink);font-size:1.02rem;font-weight:650}.labhead button{font-weight:500;font-size:.9rem}
-.reset{color:var(--blue);text-decoration:underline;text-underline-offset:4px;padding:4px}
-.timecontrol{display:grid;position:relative;padding:12px 0 17px;gap:3px}
-#now{font-weight:680;color:var(--blue);text-align:center;font-size:1.55rem;letter-spacing:.025em;line-height:1.45}
-#moment{accent-color:#295eee;cursor:pointer;width:100%;height:30px;margin:0;outline-offset:4px}
-.ticks{display:flex;color:var(--hint);justify-content:space-between;line-height:1.4;font-size:.84rem}
-.ticks span:nth-child(2){color:var(--blue);font-weight:650}
-.figures{display:grid;grid-template-columns:1fr 1fr;background:var(--soft);padding:17px 2px;border-radius:9px}
-.figures>div{display:grid;text-align:center}.figures>div+div{border-left:1px solid var(--line)}
-.figures span{font-size:.93rem;color:var(--body)}
-.figures strong{font-size:1.45rem;line-height:1.6;color:var(--blue)}.figures small{font-size:.88rem;color:var(--hint)}
-.lab p{margin:14px 0 0;font-size:.96rem;line-height:1.75}
-.compare{border:1px solid var(--line);border-radius:8px;padding:3px;background:var(--faint);gap:3px}
-.compare button{color:var(--hint);border-radius:6px;padding:4px 13px}.compare button[aria-pressed=true]{color:white;background:#255ce2}
-.matrix{display:grid;grid-template-columns:3em repeat(var(--n),minmax(0,1fr));gap:7px;margin-top:12px}
-.matrix span{padding:7px 2px;text-align:center;line-height:1.6;border-radius:6px;font-weight:620;align-content:center}
-.matrix .colname,.matrix .rowname{color:var(--hint);font-size:.9rem;font-weight:500}
-.matrix .match{color:var(--blue);background:var(--soft);border:1px solid var(--blue)}
-.matrix .different{background:#fff4dd;color:#894208;border:1px solid #f1d49b}
-[data-theme=dark] .matrix .different{background:#492f1d;color:#ffd794;border-color:#8c6037}
-.matrix .empty{font-size:.88rem;font-weight:400;background:var(--faint);color:var(--hint);border:1px dashed var(--line)}
-#time table{white-space:nowrap}
-#time td:nth-child(1){color:var(--blue);font-weight:650}
-#time tr:last-child td{background:var(--faint);font-weight:600}
-#time td:nth-child(2),#time td:nth-child(3){font-family:ui-monospace,SFMono-Regular,Consolas,monospace}
-#features td:first-child,#pair td:first-child,#reconcile td:first-child{width:24%;font-weight:600;color:var(--ink)}
-#evidence th:first-child{width:26%}
-table{line-height:1.62}
-@media(max-width:820px){.series{gap:24px;min-height:44px;font-size:.91rem}.series a{gap:7px}}
-@media(max-width:650px){
- .lab{padding:16px 14px}.series{gap:24px;justify-content:space-between;font-size:.89rem}.series b{display:none}
- .series a{padding:11px 1px 9px}.labhead{font-size:.96rem}
- .compare button{padding:5px 10px;font-size:.87rem}.figures span{font-size:.83rem}.figures strong{font-size:1.25rem}
- .matrix{font-size:.92rem;gap:5px;grid-template-columns:2.4em repeat(var(--n),minmax(0,1fr))}
- .matrix .colname,.matrix .rowname,.matrix .empty{font-size:.83rem}
- .lab p{font-size:.94rem}.labhead{flex-wrap:wrap}
- #time table{font-size:.86rem}#time th,#time td{padding:11px 6px}
- #features th,#features td,#evidence th,#evidence td,#reconcile th,#reconcile td{padding:11px 8px}
- #features td:first-child,#reconcile td:first-child{width:22%}#evidence th:first-child{width:27%}
- #evidence table{table-layout:fixed}
- .series .part{display:none}
- .art svg{max-width:256px}
+.icon{width:19px;height:19px;flex-shrink:0}
+#theme{width:42px;height:42px;border-radius:50%;color:var(--ink)}
+#theme:hover{background:var(--soft);color:var(--blue)}
+.intro{padding:36px 0 22px;gap:15px;border-bottom:2px solid var(--ink)}
+.heading{align-items:baseline;gap:20px}
+h1,h2{margin:0;color:var(--ink);line-height:1.4}
+h1{font-size:clamp(1.9rem,3vw,2.2rem);font-weight:740;letter-spacing:.02em}
+.heading span{color:var(--hint);font-size:.92rem}
+#expand{font-size:.9rem;font-weight:550;min-height:42px}
+#expand:hover,footer a:hover,.back:hover{text-decoration:underline;text-underline-offset:4px}
+.entry{--pic:144px;--inset:calc(var(--pic) + 26px);position:relative;padding:20px 0;border-bottom:1px solid var(--line)}
+.entry-head{position:relative;display:grid;grid-template-columns:var(--pic) minmax(0,1fr);gap:26px;align-items:center;padding-right:130px;min-height:105px}
+.picture{border-radius:10px;background-color:var(--cover);display:grid;place-items:center;overflow:hidden;position:relative;aspect-ratio:1.37}
+.picture::before{content:'';position:absolute;inset:0;background:radial-gradient(var(--grid) .72px,transparent .95px) 0 0/12px 12px;opacity:.47}
+.picture svg{width:94%;height:auto;position:relative}
+.topic{gap:10px;font-size:.85rem;line-height:1.55;color:var(--blue);font-weight:600}
+.topic b,.chapters b{font:600 .82rem/1.4 ui-monospace,"SFMono-Regular",Consolas,monospace;letter-spacing:.02em}
+.topic b{padding-right:10px;border-right:1px solid var(--line)}
+.topic span{font-size:.82rem;color:var(--hint);font-weight:400}
+.topic span:before{content:"·";padding-right:9px}
+h2{margin:5px 0 6px;font-size:clamp(1.2rem,2.1vw,1.42rem);font-weight:680;letter-spacing:.005em}
+h2 a:hover,.chapters a:hover,.entry-head:hover h2 a{color:var(--blue)}
+h2 a::after{content:"";position:absolute;inset:0}
+h2 .break{display:none}
+h2 a .icon{width:.85em;height:.85em;display:inline;vertical-align:-.03em;margin-left:5px;color:var(--blue);transition:transform .15s}
+h2 a:hover .icon{transform:translateX(3px)}
+.entry p{margin:0;font-size:.945rem;color:var(--hint);line-height:1.65;text-wrap:pretty}
+summary{position:absolute;right:0;top:51px;min-height:42px;min-width:106px;padding:7px 12px;border:1px solid var(--line);border-radius:8px;font-size:.875rem;color:var(--body);font-weight:500;line-height:1.6}
+summary .icon{width:16px;height:16px}
+summary:hover,details[open] summary{background:var(--soft);color:var(--blue);border-color:var(--soft)}
+details[open] summary .icon{transform:rotate(180deg)}
+.chapters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px 18px;padding:12px 20px;margin:15px 0 0 var(--inset);border-radius:10px;background:var(--faint)}
+.chapters a{display:flex;gap:12px;align-items:baseline;font-size:.93rem;padding:9px 0;line-height:1.58}
+.chapters b{color:var(--blue);font-size:.77rem;font-weight:500}
+.chapters a:hover span{text-decoration:underline;text-underline-offset:4px}
+footer{color:var(--hint);font-size:.875rem;padding:24px 0 38px}
+footer a{color:var(--blue)}
+@media(max-width:960px){
+ .entry{--pic:124px;--inset:0px}.entry-head{gap:20px;padding-right:115px}.wrap{width:91%}
+ .entry p{font-size:.9rem}.chapters{column-gap:15px}.chapters a{font-size:.9rem;gap:8px}
 }
-@media(max-width:390px){.series{gap:6px}.series a{font-size:.84rem}.lab{padding:14px 11px}
- #time table{font-size:.795rem}#time th,#time td{padding:10px 4px}
- .figures span{font-size:.8rem}.compare button{padding:5px 8px}
- .labhead strong{font-size:.9rem}.matrix span{font-size:.87rem}
+@media(max-width:820px){
+ header .wrap{height:62px}.brand{font-size:1.05rem;gap:8px}.brand svg{width:31px}.intro{padding:27px 0 18px}
+ .entry{--pic:111px}.entry-head{gap:16px;padding-right:91px}.entry h2{font-size:1.17rem;margin:6px 0}
+ summary{font-size:.82rem;min-width:0;top:54px;padding:4px 2px;gap:4px;min-height:36px;color:var(--blue);border:0}
+ details[open] summary{background:none}
 }
-@media(max-width:354px){nav:not(.series) button#directory span{display:none}.series a{font-size:.81rem}}
-@media print{.series,.related,.lab{display:none!important}#time table{white-space:normal}}
-.series .indexlink{font-weight:650;color:var(--ink);gap:8px;flex-shrink:0;position:relative;margin-right:14px}
-.series .indexlink:after{content:"";height:19px;position:absolute;right:-25px;border-right:1px solid var(--line)}
-.series .indexlink svg,.shelf h2 svg{color:var(--blue)}
-.shelf{background:var(--faint);border-top:1px solid var(--line);padding:37px 0 40px;outline:none}
-.shelf h2{display:flex;align-items:center;gap:11px;font-size:1.33rem;line-height:1.55;margin:0 0 21px}
-.shelf h2 svg{width:24px;height:24px}
-.shelf nav{display:grid;grid-template-columns:1fr 1fr;gap:28px;align-items:stretch}
-.shelf a{padding:20px 25px 22px;border-radius:12px;background:var(--paper);border:1px solid var(--line);display:flex;flex-direction:column;gap:7px;align-items:flex-start}
-.shelf a:hover,.shelf a:focus-visible{border-color:var(--blue)}
-.shelf a:hover strong,.shelf a:focus-visible strong{color:var(--blue)}
-.caption{display:flex;align-items:center;color:var(--blue);font-weight:550;font-size:.92rem;width:100%;justify-content:space-between;line-height:1.6}
-.current{font-weight:500;color:var(--hint);font-size:.82rem}
-.shelf a strong{font-size:1.17rem;line-height:1.6}.abstract{font-size:.95rem;line-height:1.75;color:var(--body)}
-@media(max-width:820px){.series .indexlink:after{right:-18px}.shelf nav{grid-template-columns:1fr;gap:14px}.shelf{padding:27px 0 32px}.shelf h2{font-size:1.23rem;margin:0 0 14px}.shelf a{padding:16px 18px;gap:6px}.shelf a strong{font-size:1.08rem}}
-@media(max-width:650px){.series{justify-content:flex-start;gap:clamp(14px,4vw,22px)}.series .indexlink{gap:6px;margin-right:6px}.series .indexlink:after{right:-12px}.series a{gap:4px}.series .indexlink svg{width:16px}.caption{font-size:.86rem}.current{font-size:.79rem}}
-@media(max-width:423px){.series .extra{display:none}.series{justify-content:space-between}.series .indexlink:after{display:none}.series .indexlink{margin:0}.shelf a{padding:15px 14px}.abstract{font-size:.91rem}}
-@media(max-width:359px){.series{gap:8px}.series .indexlink svg{display:none}}
-@media print{.shelf{display:none!important}}
-
-@media(min-width:821px){
- .shelf nav{grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
- .shelf a{padding:19px 18px}.caption{font-size:.86rem;gap:7px;flex-wrap:wrap}
- .shelf a strong{font-size:clamp(1rem,1.42vw,1.13rem)}
- .current{font-size:.77rem}
+@media(max-width:700px){
+ .wrap{width:89%}.entry{--pic:94px;padding:20px 0}.entry-head{align-items:center;grid-template-columns:minmax(0,1fr) var(--pic);gap:16px;min-height:0;padding:0}
+ .picture{order:2}.entry p{display:none}h2 a .icon{display:none}.entry h2{font-size:1.15rem;margin:5px 0 0;text-wrap:pretty}
+ .intro{padding:24px 0 16px;gap:8px}.heading{display:block}.heading span{font-size:.8125rem;display:block;margin-top:4px}h1{font-size:1.72rem}
+ #expand{font-size:.85rem;gap:6px}.chapters{grid-template-columns:1fr;padding:8px 14px;margin-top:6px}
+ .chapters a{font-size:.91rem;min-height:42px;gap:10px}.topic{font-size:.79rem;gap:8px}.topic b{font-size:.77rem;padding-right:8px}.topic span{font-size:.76rem}.topic span:before{padding-right:7px}
+ summary{position:static;min-height:38px;gap:6px;padding:0;margin-top:1px}.entry{padding:19px 0 9px}
+ .picture{align-self:start;margin-top:5px}.brand{font-size:1rem}.brand svg{width:30px}
 }
-@media(max-width:960px){.series{gap:26px}.series .indexlink:after{right:-20px}.series b{display:none}}
-@media(max-width:720px){
- .series{gap:14px;justify-content:space-between}
- .series .extra,.series .indexlink:after{display:none}
- .series .indexlink{margin:0}
+@media(max-width:500px){
+ h2 .break{display:block}
+ .entry{--pic:82px}.entry-head{gap:12px}.entry h2{font-size:1.1rem}.topic span{display:none}
+ .picture{width:100%;margin-top:9px}.entry-head .text{min-height:75px}
 }
-@media(max-width:460px){.series{gap:4px;font-size:.85rem}.series a{letter-spacing:0}.caption{flex-wrap:wrap;gap:4px}}
-@media(max-width:379px){.series .indexlink svg{display:none}.series a{font-size:.79rem}}
-@media(max-width:331px){.series a{font-size:.76rem}}
-@media(min-width:821px){.shelf nav{grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}.shelf a{padding:20px 24px}.shelf a strong{font-size:1.15rem}}
-@media screen{.series{justify-content:space-between;gap:10px}.series b{font-size:.79rem}.series a{gap:7px}.series .indexlink{margin-right:6px}.series .indexlink:after{display:none}}
-@media(max-width:1120px){.series b{display:none}}
-@media(max-width:825px){.series .extra{display:none}.series .indexlink{margin-right:0}}
-@media(max-width:540px){.series{gap:6px;font-size:.82rem}.series .indexlink svg{display:none}.series a{padding-inline:0}.series .compact{display:none}}
-@media(max-width:365px){.series{gap:2px}.series a{font-size:.765rem}}
-@media(max-width:334px){.series a{font-size:.735rem}}
-.next-review{display:flex;justify-content:space-between;align-items:center;line-height:1.55;gap:15px;margin-top:39px;padding:20px 0 0;border-top:1px solid var(--line);color:var(--hint);font-size:.94rem}
-.next-review a{font-weight:650}
-@media(max-width:620px){.next-review{align-items:flex-start;flex-direction:column;gap:5px}}
-@media print{.next-review{display:none}}
-@media screen{nav.series{gap:10px}nav.series a{font-size:.92rem;gap:6px}nav.series b{display:none}}
-@media(min-width:1190px){nav.series b{display:inline;font-size:.76rem}nav.series a{font-size:.9rem}}
-@media(max-width:983px){nav.series .extra{display:none}}
-@media(max-width:660px){nav.series a{font-size:.86rem}nav.series .compact{display:none}nav.series{gap:6px}}
-@media(max-width:504px){nav.series{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 8px;padding:3px 0}nav.series a{justify-content:center;padding:6px 1px 5px;border-bottom-width:2px;min-height:39px}nav.series .indexlink{margin:0}nav.series .compact{display:inline}nav.series a[aria-current=page]{background:var(--soft);border-radius:6px 6px 0 0}}
-@media(max-width:370px){nav.series a{font-size:.815rem}}
-@media(min-width:821px){.shelf nav>a:last-child{grid-column:1/-1}.shelf nav>a:last-child .caption{justify-content:flex-start;gap:15px}}
+@media(max-width:365px){
+ .entry{--pic:69px}.entry-head{gap:10px}.entry h2{font-size:1.03rem}.heading span,footer{font-size:.78rem}.brand{gap:6px}.brand svg{width:27px}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+@media print{
+ header{position:static}#theme,#expand,summary,footer{display:none}.entry{break-inside:avoid}.entry-head{padding:0}.chapters{margin-left:0}
+ details::details-content{display:block;content-visibility:visible}
+}
 </style>
-<noscript><style>header nav,.print,#copy{display:none}.outcome+.outcome{border-top:1px solid var(--line)}</style></noscript>
+<noscript><style>#theme,#expand{display:none}</style></noscript>
 </head>
-<body id="top">
-<header><div class="wrap">
-<a href="#top" class="brand"><svg viewBox="0 0 40 40" fill="none" aria-hidden="true"><path d="M3 9 17 14v21L3 30Z" fill="currentColor"/><path d="M37 9 23 14v21l14-5Z" fill="currentColor"/><path d="M20 29V11L9 6v4" stroke="currentColor" stroke-width="2.1" stroke-linejoin="round"/><path d="M20 11 32 4v5" stroke="currentColor" stroke-width="2.1" stroke-linejoin="round"/></svg>Elina 的数据治理集合</a>
-<nav aria-label="阅读工具"><button id="directory" aria-label="本篇目录" aria-haspopup="dialog"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5h13M8 12h13M8 19h13M3 5h.7M3 12h.7M3 19h.7"/></svg><span><span class="long">本篇</span>目录</span></button><div class="divider"></div>
-<button class="round" id="theme" aria-label="切换至深色"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 13A9 9 0 0 1 11 3a9 9 0 1 0 10 10Z"/></svg></button></nav>
-</div><div id="meter"></div></header>
-<nav class="wrap series" aria-label="合集导航"><a class="indexlink" href="#catalog"><svg class="icon" viewBox="0 0 24 24" stroke="currentColor" stroke-linejoin="round" fill="none" stroke-width="1.7" aria-hidden="true"><path d="M12 6q-5-3-10-2v15q5-1 10 2 5-3 10-2V4q-5-1-10 2zM12 6v15"/></svg>合集目录</a><a href="#top" aria-current="page" aria-label="第一篇 · 智能问数与 ChatBI"><b>第一篇</b><span>智能问数<span class="extra">与 ChatBI</span></span></a><a href="./feature-consistency/" aria-label="第二篇 · 广告特征一致性"><b>第二篇</b><span><span class="extra">广告</span><span class="compact">特征</span>一致性</span></a><a href="./feature-lifecycle/" aria-label="第三篇 · 逆向建模与领域本体"><b>第三篇</b><span>逆向建模<span class="extra">与领域本体</span></span></a><a href="./feature-governance/" aria-label="第四篇 · 特征一致性项目复盘"><b>第四篇</b><span><span class="extra">特征一致性</span>项目复盘</span></a><a href="./diagnostic-dataset/" aria-label="第五篇 · 高质量数据集建设"><b>第五篇</b><span><span class="extra">高质量</span>数据集<span class="compact">建设</span></span></a></nav>
-<div class="hero"><div class="wrap">
-<div><div class="kicker">数据分析<i></i>ChatBI</div>
-<h1><span>SQL</span> 跑通了，<br>为什么结果还会错？</h1>
-<p class="intro">从智能问数到 ChatBI，用一次广告点击率的计算，看懂本体和语义层如何帮我们把数算对。</p>
-<div class="meta"><span><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><time datetime="2026-12-29">2026 年 12 月 29 日</time></span><span><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></svg>约 6 分钟</span></div>
+<body id="catalog">
+<header><div class="wrap"><a href="#top" class="brand"><svg viewBox="0 0 40 40" fill="none" aria-hidden="true"><path d="M3 9 17 14v21L3 30Z" fill="currentColor"/><path d="M37 9 23 14v21l14-5Z" fill="currentColor"/><path d="M20 29V11L9 6v4" stroke="currentColor" stroke-width="2.1" stroke-linejoin="round"/><path d="M20 11 32 4v5" stroke="currentColor" stroke-width="2.1" stroke-linejoin="round"/></svg>Elina 的数据治理集合</a><button class="round" id="theme" aria-label="切换至深色"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 13A9 9 0 0 1 11 3a9 9 0 1 0 10 10Z"/></svg></button></div></header>
+<main class="wrap">
+<div class="intro">
+ <div class="heading"><h1>文章目录</h1><span>5 篇文章 · 30 个章节</span></div>
+ <button type="button" id="expand"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5h12M9 12h12M9 19h12M3 5h1M3 12h1M3 19h1"/></svg><span>展开全部章节</span></button>
 </div>
-<div class="art"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 460 336" role="img" aria-labelledby="diagram"><title id="diagram">表格、计算规则与相互连接的业务对象</title>
+<article id="entry-1" class="entry" aria-labelledby="title-1">
+<div class="entry-head">
+ <div class="picture" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 460 336" aria-hidden="true" focusable="false">
 <defs>
-<linearGradient id="side" x2="1" y2="0"><stop stop-color="#4B81FF"/><stop offset=".5" stop-color="#2560ED"/><stop offset=".501" stop-color="#1947D2"/><stop offset="1" stop-color="#265AFF"/></linearGradient>
-<linearGradient id="face" x1="0" y1="0" x2="0.8" y2="1"><stop stop-color="#fff"/><stop offset=".95" stop-color="#E9F3FF"/></linearGradient>
-<linearGradient id="mid" x2=".7" y2=".8"><stop stop-color="#B8D8FF"/><stop offset="1" stop-color="#669DFF"/></linearGradient>
-<linearGradient id="blue" x2=".85" y2=".75"><stop stop-color="#5B90FF"/><stop offset="1" stop-color="#265BF1"/></linearGradient>
-<filter id="blur" x="-50%" y="-70%" width="200%" height="240%"><feGaussianBlur stdDeviation="10"/></filter>
+<linearGradient id="pic1-side" x2="1" y2="0"><stop stop-color="#4B81FF"/><stop offset=".5" stop-color="#2560ED"/><stop offset=".501" stop-color="#1947D2"/><stop offset="1" stop-color="#265AFF"/></linearGradient>
+<linearGradient id="pic1-face" x1="0" y1="0" x2="0.8" y2="1"><stop stop-color="#fff"/><stop offset=".95" stop-color="#E9F3FF"/></linearGradient>
+<linearGradient id="pic1-mid" x2=".7" y2=".8"><stop stop-color="#B8D8FF"/><stop offset="1" stop-color="#669DFF"/></linearGradient>
+<linearGradient id="pic1-blue" x2=".85" y2=".75"><stop stop-color="#5B90FF"/><stop offset="1" stop-color="#265BF1"/></linearGradient>
+<filter id="pic1-blur" x="-50%" y="-70%" width="200%" height="240%"><feGaussianBlur stdDeviation="10"/></filter>
 </defs>
 <g fill="none" stroke="#6B98F3" stroke-linejoin="round">
 <path opacity=".64" d="M16 193l116 55m210 4 95-45M43 132 222 48l183 85M112 66v66m249-13V70" stroke-dasharray="3 5"/>
@@ -213,261 +134,368 @@ table{line-height:1.62}
 <g fill="#F5F9FF" stroke-width="1.5"><circle cx="37" cy="158" r="4"/><circle cx="416" cy="201" r="4"/><circle cx="403" cy="87" r="4"/><circle cx="165" cy="54" r="3"/></g>
 <path stroke-width="1.8" stroke="#3568ED" d="M64 82h14m-7-7v14m329 150h12m-6-6v12M312 23h10m-5-5v10M90 269h10m-5-5v10"/>
 </g>
-<path filter="url(#blur)" d="M64 236 230 162 400 236 230 318Z" fill="#4772E2" opacity=".25"/>
-<polygon points="52.00,223.00 230.00,306.66 408.00,223.00 408.00,236.00 230.00,319.66 52.00,236.00" fill="url(#side)" stroke="#1A50DB" stroke-width="1.5" stroke-linejoin="round"/><polygon points="230.00,139.34 408.00,223.00 230.00,306.66 52.00,223.00" fill="url(#blue)" stroke="#1A50DB" stroke-width="1.6" stroke-linejoin="round"/><g transform="matrix(1 .47 -1 .47 230 223)"><rect x="-76" y="-76" width="19" height="22" rx="1.6" fill="#DAEFFF" opacity="0.26"/><rect x="-76" y="-50" width="19" height="22" rx="1.6" fill="#DAEFFF" opacity="0.32"/><rect x="-76" y="-24" width="19" height="22" rx="1.6" fill="#DAEFFF" opacity="0.2"/><rect x="-76" y="2" width="19" height="22" rx="1.6" fill="#DAEFFF" opacity="0.42"/><rect x="-76" y="28" width="19" height="22" rx="1.6" fill="#DAEFFF" opacity="0.26"/><rect x="-76" y="54" width="19" height="22" rx="1.6" fill="#DAEFFF" opacity="0.32"/><rect x="-54" y="-76" width="19" height="22" rx="1.6" fill="#DAEFFF" opacity="0.42"/><rect x="-54" y="-50" width="19" height="22" rx="1.6" fill="#DAEFFF" opacity="0.26"/><rect x="-54" y="-24" width="19" height="22" rx="1.6" fill="#DAEFFF" opacity="0.32"/><rect x="-54" y="2" width="19" height="22" rx="1.6" fill="#DAEFFF" opacity="0.2"/><rect x="-54" y="28" width="19" height="22" rx="1.6" fill="#DAEFFF" opacity="0.42"/><rect x="-54" y="54" width="19" height="22" rx="1.6" fill="#DAEFFF" opacity="0.26"/><rect x="-32" y="-76" width="19" height="22" rx="1.6" fill="#DAEFFF" opacity="0.2"/><rect x="-32" y="-50" width="19" height="22" rx="1.6" fill="#DAEFFF" opacity="0.42"/><rect x="-32" y="-24" width="19" height="22" rx="1.6" fill="#DAEFFF" opacity="0.26"/><rect x="-32" y="2" width="19" height="22" rx="1.6" fill="#DAEFFF" opacity="0.32"/><rect x="-32" y="28" width="19" height="22" rx="1.6" fill="#DAEFFF" opacity="0.2"/><rect x="-32" y="54" width="19" height="22" rx="1.6" fill="#DAEFFF" opacity="0.42"/><rect x="-10" y="-76" width="19" height="22" rx="1.6" fill="#DAEFFF" opacity="0.32"/><rect x="-10" y="-50" width="19" height="22" rx="1.6" fill="#DAEFFF" opacity="0.2"/><rect x="-10" y="-24" width="19" height="22" rx="1.6" fill="#DAEFFF" opacity="0.42"/><rect x="-10" y="2" width="19" height="22" rx="1.6" fill="#DAEFFF" opacity="0.26"/><rect x="-10" y="28" width="19" height="22" rx="1.6" fill="#DAEFFF" opacity="0.32"/><rect x="-10" y="54" width="19" height="22" rx="1.6" fill="#DAEFFF" opacity="0.2"/><rect x="12" y="-76" width="19" height="22" rx="1.6" fill="#DAEFFF" opacity="0.26"/><rect x="12" y="-50" width="19" height="22" rx="1.6" fill="#DAEFFF" opacity="0.32"/><rect x="12" y="-24" width="19" height="22" rx="1.6" fill="#DAEFFF" opacity="0.2"/><rect x="12" y="2" width="19" height="22" rx="1.6" fill="#DAEFFF" opacity="0.42"/><rect x="12" y="28" width="19" height="22" rx="1.6" fill="#DAEFFF" opacity="0.26"/><rect x="12" y="54" width="19" height="22" rx="1.6" fill="#DAEFFF" opacity="0.32"/><rect x="34" y="-76" width="19" height="22" rx="1.6" fill="#DAEFFF" opacity="0.42"/><rect x="34" y="-50" width="19" height="22" rx="1.6" fill="#DAEFFF" opacity="0.26"/><rect x="34" y="-24" width="19" height="22" rx="1.6" fill="#DAEFFF" opacity="0.32"/><rect x="34" y="2" width="19" height="22" rx="1.6" fill="#DAEFFF" opacity="0.2"/><rect x="34" y="28" width="19" height="22" rx="1.6" fill="#DAEFFF" opacity="0.42"/><rect x="34" y="54" width="19" height="22" rx="1.6" fill="#DAEFFF" opacity="0.26"/><rect x="56" y="-76" width="19" height="22" rx="1.6" fill="#DAEFFF" opacity="0.2"/><rect x="56" y="-50" width="19" height="22" rx="1.6" fill="#DAEFFF" opacity="0.42"/><rect x="56" y="-24" width="19" height="22" rx="1.6" fill="#DAEFFF" opacity="0.26"/><rect x="56" y="2" width="19" height="22" rx="1.6" fill="#DAEFFF" opacity="0.32"/><rect x="56" y="28" width="19" height="22" rx="1.6" fill="#DAEFFF" opacity="0.2"/><rect x="56" y="54" width="19" height="22" rx="1.6" fill="#DAEFFF" opacity="0.42"/></g><ellipse cx="385" cy="240.81" rx="2.5" ry="2.7" fill="white" opacity=".95"/><ellipse cx="376" cy="245.04" rx="2.5" ry="2.7" fill="white" opacity=".95"/><ellipse cx="367" cy="249.27" rx="2.5" ry="2.7" fill="white" opacity=".95"/><ellipse cx="75" cy="240.81" rx="2.5" ry="2.7" fill="white" opacity=".95"/><ellipse cx="84" cy="245.04" rx="2.5" ry="2.7" fill="white" opacity=".95"/><ellipse cx="93" cy="249.27" rx="2.5" ry="2.7" fill="white" opacity=".95"/><path d="M79 235.69v-126" stroke="#204EDE" stroke-width="1.1" stroke-dasharray="3 4"/><path d="M230 306.65999999999997v-126" stroke="#204EDE" stroke-width="1.1" stroke-dasharray="3 4"/><path d="M381 235.69v-126" stroke="#204EDE" stroke-width="1.1" stroke-dasharray="3 4"/><polygon points="52.00,163.00 230.00,246.66 408.00,163.00 408.00,172.00 230.00,255.66 52.00,172.00" fill="url(#mid)" stroke="#376BF0" stroke-width="1.5" stroke-linejoin="round"/><polygon points="230.00,79.34 408.00,163.00 230.00,246.66 52.00,163.00" fill="url(#face)" stroke="#376BF0" stroke-width="1.6" stroke-linejoin="round"/><g transform="matrix(1 .47 -1 .47 230 163)" stroke-width="1.2" stroke="#81AAFF"><rect x="-76" y="-76" width="28" height="28" rx="1.8" fill="#5C8DFF"/><rect x="-76" y="-45" width="28" height="28" rx="1.8" fill="#B9D5FF"/><rect x="-76" y="-14" width="28" height="28" rx="1.8" fill="#E8F2FF"/><rect x="-76" y="17" width="28" height="28" rx="1.8" fill="#B9D5FF"/><rect x="-76" y="48" width="28" height="28" rx="1.8" fill="#E8F2FF"/><rect x="-45" y="-76" width="28" height="28" rx="1.8" fill="#5C8DFF"/><rect x="-45" y="-45" width="28" height="28" rx="1.8" fill="#E8F2FF"/><rect x="-45" y="-14" width="28" height="28" rx="1.8" fill="#B9D5FF"/><rect x="-45" y="17" width="28" height="28" rx="1.8" fill="#E8F2FF"/><rect x="-45" y="48" width="28" height="28" rx="1.8" fill="#B9D5FF"/><rect x="-14" y="-76" width="28" height="28" rx="1.8" fill="#5C8DFF"/><rect x="-14" y="-45" width="28" height="28" rx="1.8" fill="#B9D5FF"/><rect x="-14" y="-14" width="28" height="28" rx="1.8" fill="#E8F2FF"/><rect x="-14" y="17" width="28" height="28" rx="1.8" fill="#B9D5FF"/><rect x="-14" y="48" width="28" height="28" rx="1.8" fill="#E8F2FF"/><rect x="17" y="-76" width="28" height="28" rx="1.8" fill="#5C8DFF"/><rect x="17" y="-45" width="28" height="28" rx="1.8" fill="#E8F2FF"/><rect x="17" y="-14" width="28" height="28" rx="1.8" fill="#B9D5FF"/><rect x="17" y="17" width="28" height="28" rx="1.8" fill="#FFB449"/><rect x="17" y="48" width="28" height="28" rx="1.8" fill="#B9D5FF"/><rect x="48" y="-76" width="28" height="28" rx="1.8" fill="#5C8DFF"/><rect x="48" y="-45" width="28" height="28" rx="1.8" fill="#B9D5FF"/><rect x="48" y="-14" width="28" height="28" rx="1.8" fill="#E8F2FF"/><rect x="48" y="17" width="28" height="28" rx="1.8" fill="#B9D5FF"/><rect x="48" y="48" width="28" height="28" rx="1.8" fill="#E8F2FF"/></g><polygon points="52.00,97.00 230.00,180.66 408.00,97.00 408.00,104.00 230.00,187.66 52.00,104.00" fill="#CDE4FF" stroke="#3161E5" stroke-width="1.5" stroke-linejoin="round"/><polygon points="230.00,13.34 408.00,97.00 230.00,180.66 52.00,97.00" fill="url(#face)" stroke="#3161E5" stroke-width="1.6" stroke-linejoin="round"/><path d="M78.00,98.88 l8 -3.8" stroke="#90B7FF" stroke-width="1.25"/><path d="M106.00,112.04 l8 -3.8" stroke="#90B7FF" stroke-width="1.25"/><path d="M134.00,125.20 l8 -3.8" stroke="#90B7FF" stroke-width="1.25"/><path d="M162.00,138.36 l8 -3.8" stroke="#90B7FF" stroke-width="1.25"/><path d="M190.00,151.52 l8 -3.8" stroke="#90B7FF" stroke-width="1.25"/><path d="M218.00,164.68 l8 -3.8" stroke="#90B7FF" stroke-width="1.25"/><path d="M230.00,91.00 L225.00,46.35" stroke="#3465EB" stroke-width="2.3"/><path d="M230.00,91.00 L299.00,65.15" stroke="#3465EB" stroke-width="2.3"/><path d="M230.00,91.00 L313.00,101.81" stroke="#3465EB" stroke-width="2.3"/><path d="M230.00,91.00 L243.00,131.89" stroke="#3465EB" stroke-width="2.3"/><path d="M230.00,91.00 L156.00,103.22" stroke="#3465EB" stroke-width="2.3"/><path d="M230.00,91.00 L155.00,68.91" stroke="#3465EB" stroke-width="2.3"/><path d="M225.00,46.35 L155.00,68.91" stroke="#3465EB" stroke-width="2.3"/><path d="M299.00,65.15 L313.00,101.81" stroke="#3465EB" stroke-width="2.3"/><path d="M243.00,131.89 L156.00,103.22" stroke="#3465EB" stroke-width="2.3"/><ellipse cx="225" cy="49.35" rx="13" ry="7.15" fill="#194BDB" stroke="#194BDB" stroke-width="1.1"/><ellipse cx="225" cy="48.35" rx="13" ry="7.15" fill="#194BDB" stroke="#194BDB" stroke-width="1.1"/><ellipse cx="225" cy="47.35" rx="13" ry="7.15" fill="#194BDB" stroke="#194BDB" stroke-width="1.1"/><ellipse cx="225" cy="46.35" rx="13" ry="7.15" fill="#194BDB" stroke="#194BDB" stroke-width="1.1"/><ellipse cx="225" cy="45.35" rx="13" ry="7.15" fill="#194BDB" stroke="#194BDB" stroke-width="1.1"/><ellipse cx="225" cy="44.35" rx="13" ry="7.15" fill="#194BDB" stroke="#194BDB" stroke-width="1.1"/><ellipse cx="225" cy="43.35" rx="13" ry="7.15" fill="#194BDB" stroke="#194BDB" stroke-width="1.1"/><ellipse cx="225" cy="42.35" rx="13" ry="7.15" fill="#194BDB" stroke="#194BDB" stroke-width="1.1"/><ellipse cx="225" cy="41.35" rx="13" ry="7.15" fill="#396FFC" stroke="#194BDB" stroke-width="1.5"/><ellipse cx="225" cy="41.35" rx="7.15" ry="3.6400000000000006" fill="none" stroke="white" stroke-width="1.35"/><ellipse cx="299" cy="68.15" rx="10" ry="5.5" fill="#BEDAFF" stroke="#194BDB" stroke-width="1.1"/><ellipse cx="299" cy="67.15" rx="10" ry="5.5" fill="#BEDAFF" stroke="#194BDB" stroke-width="1.1"/><ellipse cx="299" cy="66.15" rx="10" ry="5.5" fill="#BEDAFF" stroke="#194BDB" stroke-width="1.1"/><ellipse cx="299" cy="65.15" rx="10" ry="5.5" fill="#BEDAFF" stroke="#194BDB" stroke-width="1.1"/><ellipse cx="299" cy="64.15" rx="10" ry="5.5" fill="#BEDAFF" stroke="#194BDB" stroke-width="1.1"/><ellipse cx="299" cy="63.150000000000006" rx="10" ry="5.5" fill="#BEDAFF" stroke="#194BDB" stroke-width="1.1"/><ellipse cx="299" cy="62.150000000000006" rx="10" ry="5.5" fill="#BEDAFF" stroke="#194BDB" stroke-width="1.1"/><ellipse cx="299" cy="61.150000000000006" rx="10" ry="5.5" fill="#BEDAFF" stroke="#194BDB" stroke-width="1.1"/><ellipse cx="299" cy="60.150000000000006" rx="10" ry="5.5" fill="#FCFDFF" stroke="#194BDB" stroke-width="1.5"/><ellipse cx="155" cy="71.91" rx="10" ry="5.5" fill="#194BDB" stroke="#194BDB" stroke-width="1.1"/><ellipse cx="155" cy="70.91" rx="10" ry="5.5" fill="#194BDB" stroke="#194BDB" stroke-width="1.1"/><ellipse cx="155" cy="69.91" rx="10" ry="5.5" fill="#194BDB" stroke="#194BDB" stroke-width="1.1"/><ellipse cx="155" cy="68.91" rx="10" ry="5.5" fill="#194BDB" stroke="#194BDB" stroke-width="1.1"/><ellipse cx="155" cy="67.91" rx="10" ry="5.5" fill="#194BDB" stroke="#194BDB" stroke-width="1.1"/><ellipse cx="155" cy="66.91" rx="10" ry="5.5" fill="#194BDB" stroke="#194BDB" stroke-width="1.1"/><ellipse cx="155" cy="65.91" rx="10" ry="5.5" fill="#194BDB" stroke="#194BDB" stroke-width="1.1"/><ellipse cx="155" cy="64.91" rx="10" ry="5.5" fill="#194BDB" stroke="#194BDB" stroke-width="1.1"/><ellipse cx="155" cy="63.91" rx="10" ry="5.5" fill="#396FFC" stroke="#194BDB" stroke-width="1.5"/><ellipse cx="155" cy="63.91" rx="5.5" ry="2.8000000000000003" fill="none" stroke="white" stroke-width="1.35"/><ellipse cx="313" cy="104.81" rx="10" ry="5.5" fill="#BEDAFF" stroke="#194BDB" stroke-width="1.1"/><ellipse cx="313" cy="103.81" rx="10" ry="5.5" fill="#BEDAFF" stroke="#194BDB" stroke-width="1.1"/><ellipse cx="313" cy="102.81" rx="10" ry="5.5" fill="#BEDAFF" stroke="#194BDB" stroke-width="1.1"/><ellipse cx="313" cy="101.81" rx="10" ry="5.5" fill="#BEDAFF" stroke="#194BDB" stroke-width="1.1"/><ellipse cx="313" cy="100.81" rx="10" ry="5.5" fill="#BEDAFF" stroke="#194BDB" stroke-width="1.1"/><ellipse cx="313" cy="99.81" rx="10" ry="5.5" fill="#BEDAFF" stroke="#194BDB" stroke-width="1.1"/><ellipse cx="313" cy="98.81" rx="10" ry="5.5" fill="#BEDAFF" stroke="#194BDB" stroke-width="1.1"/><ellipse cx="313" cy="97.81" rx="10" ry="5.5" fill="#BEDAFF" stroke="#194BDB" stroke-width="1.1"/><ellipse cx="313" cy="96.81" rx="10" ry="5.5" fill="#FCFDFF" stroke="#194BDB" stroke-width="1.5"/><ellipse cx="156" cy="106.22" rx="13" ry="7.15" fill="#BEDAFF" stroke="#194BDB" stroke-width="1.1"/><ellipse cx="156" cy="105.22" rx="13" ry="7.15" fill="#BEDAFF" stroke="#194BDB" stroke-width="1.1"/><ellipse cx="156" cy="104.22" rx="13" ry="7.15" fill="#BEDAFF" stroke="#194BDB" stroke-width="1.1"/><ellipse cx="156" cy="103.22" rx="13" ry="7.15" fill="#BEDAFF" stroke="#194BDB" stroke-width="1.1"/><ellipse cx="156" cy="102.22" rx="13" ry="7.15" fill="#BEDAFF" stroke="#194BDB" stroke-width="1.1"/><ellipse cx="156" cy="101.22" rx="13" ry="7.15" fill="#BEDAFF" stroke="#194BDB" stroke-width="1.1"/><ellipse cx="156" cy="100.22" rx="13" ry="7.15" fill="#BEDAFF" stroke="#194BDB" stroke-width="1.1"/><ellipse cx="156" cy="99.22" rx="13" ry="7.15" fill="#BEDAFF" stroke="#194BDB" stroke-width="1.1"/><ellipse cx="156" cy="98.22" rx="13" ry="7.15" fill="#FCFDFF" stroke="#194BDB" stroke-width="1.5"/><ellipse cx="243" cy="134.89" rx="13" ry="7.15" fill="#194BDB" stroke="#194BDB" stroke-width="1.1"/><ellipse cx="243" cy="133.89" rx="13" ry="7.15" fill="#194BDB" stroke="#194BDB" stroke-width="1.1"/><ellipse cx="243" cy="132.89" rx="13" ry="7.15" fill="#194BDB" stroke="#194BDB" stroke-width="1.1"/><ellipse cx="243" cy="131.89" rx="13" ry="7.15" fill="#194BDB" stroke="#194BDB" stroke-width="1.1"/><ellipse cx="243" cy="130.89" rx="13" ry="7.15" fill="#194BDB" stroke="#194BDB" stroke-width="1.1"/><ellipse cx="243" cy="129.89" rx="13" ry="7.15" fill="#194BDB" stroke="#194BDB" stroke-width="1.1"/><ellipse cx="243" cy="128.89" rx="13" ry="7.15" fill="#194BDB" stroke="#194BDB" stroke-width="1.1"/><ellipse cx="243" cy="127.88999999999999" rx="13" ry="7.15" fill="#194BDB" stroke="#194BDB" stroke-width="1.1"/><ellipse cx="243" cy="126.88999999999999" rx="13" ry="7.15" fill="#396FFC" stroke="#194BDB" stroke-width="1.5"/><ellipse cx="243" cy="126.88999999999999" rx="7.15" ry="3.6400000000000006" fill="none" stroke="white" stroke-width="1.35"/><ellipse cx="230" cy="94.0" rx="24" ry="13.200000000000001" fill="#DD7B22" stroke="#DD7B22" stroke-width="1.1"/><ellipse cx="230" cy="93.0" rx="24" ry="13.200000000000001" fill="#DD7B22" stroke="#DD7B22" stroke-width="1.1"/><ellipse cx="230" cy="92.0" rx="24" ry="13.200000000000001" fill="#DD7B22" stroke="#DD7B22" stroke-width="1.1"/><ellipse cx="230" cy="91.0" rx="24" ry="13.200000000000001" fill="#DD7B22" stroke="#DD7B22" stroke-width="1.1"/><ellipse cx="230" cy="90.0" rx="24" ry="13.200000000000001" fill="#DD7B22" stroke="#DD7B22" stroke-width="1.1"/><ellipse cx="230" cy="89.0" rx="24" ry="13.200000000000001" fill="#DD7B22" stroke="#DD7B22" stroke-width="1.1"/><ellipse cx="230" cy="88.0" rx="24" ry="13.200000000000001" fill="#DD7B22" stroke="#DD7B22" stroke-width="1.1"/><ellipse cx="230" cy="87.0" rx="24" ry="13.200000000000001" fill="#DD7B22" stroke="#DD7B22" stroke-width="1.1"/><ellipse cx="230" cy="86.0" rx="24" ry="13.200000000000001" fill="#FFBD55" stroke="#DD7B22" stroke-width="1.5"/><ellipse cx="230" cy="86.0" rx="13.200000000000001" ry="6.720000000000001" fill="none" stroke="white" stroke-width="1.35"/></svg></div>
-</div></div>
-<main class="wrap">
-<aside aria-label="章节导航"><div class="tochead"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5h13M8 12h13M8 19h13M3 5h.7M3 12h.7M3 19h.7"/></svg>本篇目录</div><div class="toc"><a href="#case">同一组数据，三个点击率</a><a href="#chatbi">智能问数和 ChatBI</a><a href="#model">本体与语义层</a><a href="#sql">从一句话到一条查询</a><a href="#test">怎样验证问数更准了</a><a href="#review">复习要点</a></div><div class="tools"><a class="download" href="./chatbi.md" download="智能问数、ChatBI与本体语义层.md"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-4-4 4 4 4-4m-13 5v3a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-3"/></svg>下载 Markdown</a><button class="print"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8V3h12v5M6 17H3V9h18v8h-3M6 14h12v7H6zM17.5 11.5h.1"/></svg>打印或存为 PDF</button></div></aside>
-<article aria-label="SQL 跑通了，为什么结果还会错？"><section id="case"><h2>同一组数据，三个点击率</h2><p>假设你问分析助手，<strong>“带有‘手游’或‘端游’标签的广告主，昨天在信息流里的整体点击率是多少？”</strong></p>
-<p>下面是虚构数据。每行对应一家广告主昨天在信息流里的全部有效曝光和点击。标签描述广告主，一家可以有多个标签。</p>
-<table>
-<thead>
-<tr>
-<th style="text-align:left">广告主</th>
-<th style="text-align:left">行业标签</th>
-<th style="text-align:right">曝光</th>
-<th style="text-align:right">点击</th>
-<th style="text-align:right">点击率</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td style="text-align:left">A</td>
-<td style="text-align:left">手游、端游</td>
-<td style="text-align:right">100</td>
-<td style="text-align:right">10</td>
-<td style="text-align:right">10%</td>
-</tr>
-<tr>
-<td style="text-align:left">B</td>
-<td style="text-align:left">手游</td>
-<td style="text-align:right">900</td>
-<td style="text-align:right">18</td>
-<td style="text-align:right">2%</td>
-</tr>
-</tbody>
-</table>
-<p>先试着算一遍。下面三个结果，都可以由成功执行的 SQL 得出。哪一个回答了原问题？</p>
-<div class="calc"><div class="choices" role="group" aria-label="选择一个结果，查看算法" hidden><button aria-controls="option0">6%</button><button aria-controls="option1">3.45%</button><button aria-controls="option2">2.8%</button></div><div aria-live="polite"><div class="outcome" id="option0"><h3>6% · 每家广告主权重相同</h3>
-<p>(10% + 2%) ÷ 2 = 6%。如果问题是“每家广告主的点击率平均是多少”，这个答案成立。但 B 的曝光量是 A 的 9 倍。算全部曝光的点击率时，每次曝光都应该占同样的权重。</p>
-</div><div class="outcome" id="option1"><h3>3.45% · 同一份数据算了两次</h3>
-<p>假设标签表每个标签占一行。直接把它和效果表关联，A 会匹配两行，B 匹配一行。此时总点击变成 10 + 10 + 18，总曝光变成 100 + 100 + 900。即使公式写对了，38 ÷ 1,100 也会得到约 3.45%。</p>
-</div><div class="outcome" id="option2"><h3>2.8% · 每次曝光只计一次</h3>
-<p>只检查广告主是否至少有一个标签符合条件。A 和 B 各入选一次，汇总得到 28 次点击、1,000 次曝光。整体点击率（CTR）为 28 ÷ 1,000 = <strong>2.8%</strong>。</p>
-</div></div></div><blockquote>
-<p>看到一个百分比，我会先问两个问题。分母里的一个单位代表什么？同一个单位有没有被重复计算？</p>
-</blockquote>
-</section><section id="chatbi"><h2>智能问数和 ChatBI 有什么区别？</h2><p>报表适合反复查看固定指标，自助式商业智能（BI）让人可以拖选维度、调整筛选条件。遇到临时问题，比如“只看同时投放两个渠道的广告主呢？”，用户还得知道去哪里找数据、怎样把它们拼起来。这正是自然语言问数想降低的门槛。</p>
-<p><strong>智能问数</strong>侧重一种能力。人用日常语言提问，系统把问题转成可计算的查询，再返回数字或图表。自然语言查询常写作 NLQ，把问题翻译成 SQL（Text-to-SQL）是实现方式之一。</p>
-<p><strong>ChatBI</strong> 通常指对话式商业智能。接着前面的问题，再问“和上周同一天比呢？”，系统应沿用广告主范围、信息流场景和点击率口径，只改变比较日期。这两个称呼在产品中常有重叠，单看名称无法判断它能否直接查库。</p>
-<p>早在 2013 年，<a href="https://blogs.microsoft.com/blog/2013/09/25/create-stunning-interactive-charts-and-graphs-instantly-with-the-updated-preview-version-of-power-bi/">微软就展示了 Power BI Q&amp;A</a>，用户可以用日常语言提问并得到图表。如今的产品还会结合大模型来澄清歧义、承接追问和解读结果。<a href="https://help.aliyun.com/zh/quick-bi/user-guide/user-guide-for-smart-q-a/">阿里云 Quick BI</a> 和<a href="https://developer.cloud.tencent.com/article/2550745">腾讯云 ChatBI</a> 都给出了这样的例子。</p>
-</section><section id="model"><h2>本体与语义层各补了什么？</h2><p>只看表名和字段名，大模型很难判断“游戏”指广告主所属的行业，还是广告实际展示的频道。这两种解释会选中不同的数据。要把问题问准，先要让系统知道业务里有哪些对象、它们怎样关联，以及指标怎样计算。</p>
-<table>
-<thead>
-<tr>
-<th style="text-align:left">需要说明的事</th>
-<th style="text-align:left">在这个例子里的定义</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td style="text-align:left">对象与关系</td>
-<td style="text-align:left">广告主可以有多个行业标签。广告位属于某个流量场景。</td>
-</tr>
-<tr>
-<td style="text-align:left">数据粒度</td>
-<td style="text-align:left">效果表每行对应一天、一个广告主、一个场景。标签表每行对应一对广告主和标签。</td>
-</tr>
-<tr>
-<td style="text-align:left">指标口径</td>
-<td style="text-align:left">整体 CTR 用有效点击总数除以有效曝光总数。分母为零时显示“无有效曝光”。</td>
-</tr>
-<tr>
-<td style="text-align:left">数据映射</td>
-<td style="text-align:left">把业务中的“昨天”“信息流”和“有效点击”分别对应到业务日期、场景和计数字段。</td>
-</tr>
-</tbody>
-</table>
-<p><strong>本体</strong>（Ontology）描述业务概念、属性、关系和约束。它让系统知道，一个广告主可以同时满足两个标签，标签数不能当成广告主数。</p>
-<p><strong>语义层</strong>（Semantic Layer）把业务术语、指标、维度和关联规则映射到能查询的数据上。它可以把“整体点击率”固定成先汇总再相除的计算规则，避免每次临时选择公式。</p>
-<p>两者可以由同一套模型表达。“增加本体语义层”可以从整理这些定义开始，无须先搭建图数据库。<a href="https://learn.microsoft.com/zh-cn/fabric/iq/ontology/overview">微软 Fabric 的本体说明</a>和 <a href="https://docs.snowflake.com/en/user-guide/snowflake-cortex/cortex-analyst">Snowflake 的语义模型说明</a>展示了两种具体做法。</p>
-<h3>业务文档、知识图谱和指标平台怎么配合？</h3>
-<p>检索增强生成（RAG）能找出解释“游戏行业”的业务文档。知识图谱可以记录“A 有手游和端游两个标签”这样的具体关系。指标平台可以提供统一的 CTR 公式。即使三者都已经具备，生成查询时仍要决定标签只用于筛选，还是要把结果按标签分别展示。这一步会影响同一条记录被统计几次。</p>
-</section><section id="sql"><h2>从一句话到一条查询</h2><p>假设昨天是 2026 年 12 月 28 日，标签在统计期内没有变化。可以先让助手复述它理解的口径，再调用指标服务或生成 SQL。</p>
-<blockquote>
-<p>我会筛选至少带有一个指定标签的广告主，统计他们昨天在信息流里的全部有效点击和曝光。每条效果记录只统计一次，最后计算整体点击率。</p>
-</blockquote>
-<p>下面的示例用 EXISTS 检查标签是否存在。内层查询即使命中两个标签，外层同一条效果记录也只会保留一次。</p>
-<div class="sql"><div class="bar">SQL<button id="copy"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M15 5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2"/></svg><span role="status">复制 SQL</span></button></div><pre tabindex="0" aria-label="点击率计算示例"><code><span class="kw">SELECT</span>
-  <span class="kw">SUM</span>(f.clicks) <span class="kw">AS</span> total_clicks,
-  <span class="kw">SUM</span>(f.impressions) <span class="kw">AS</span> total_impressions,
-  100.0 * <span class="kw">SUM</span>(f.clicks)
-    / <span class="kw">NULLIF</span>(<span class="kw">SUM</span>(f.impressions), 0) <span class="kw">AS</span> ctr_pct
-<span class="kw">FROM</span> daily_effect <span class="kw">AS</span> f
-<span class="kw">WHERE</span> f.biz_date = <span class="str">'2026-12-28'</span>
-  <span class="kw">AND</span> f.scene = <span class="str">'信息流'</span>
-  <span class="kw">AND</span> <span class="kw">EXISTS</span> (
-    <span class="kw">SELECT</span> 1
-    <span class="kw">FROM</span> advertiser_tag <span class="kw">AS</span> t
-    <span class="kw">WHERE</span> t.advertiser_id = f.advertiser_id
-      <span class="kw">AND</span> t.tag <span class="kw">IN</span> (<span class="str">'手游'</span>, <span class="str">'端游'</span>)
-  )
-</code></pre></div>
-<p>这条查询返回 28、1,000 和 2.8，最后一列的单位是百分比。分母为零时返回空值，展示时应区分“没有曝光”和“有曝光但没人点击”。</p>
-<p>如果同一家广告主还投放了非游戏广告，原问题仍会把这些广告算进去。若想看游戏广告本身，就需要广告级的分类和效果数据。<strong>把标签挂在哪个对象上，会直接改变答案。</strong></p>
-</section><section id="test"><h2>怎样验证问数更准了？</h2><p>把经人工核对的业务问题、口径和期望结果保存成一组测试题。接入语义层前后使用同一份数据、同一批问题，分别记录查询成功率和业务答案正确率。下面四道题就能检验常见错误。</p>
-<table>
-<thead>
-<tr>
-<th style="text-align:left">测试题</th>
-<th style="text-align:left">应有的表现</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td style="text-align:left">把“手游或端游”改成“手游且端游”</td>
-<td style="text-align:left">只选中 A，点击率为 10%。</td>
-</tr>
-<tr>
-<td style="text-align:left">给 B 再加一个端游标签，原题结果变吗？</td>
-<td style="text-align:left">入选对象不变，仍为 28 次点击、1,000 次曝光、2.8%。</td>
-</tr>
-<tr>
-<td style="text-align:left">只问“游戏的点击率”时怎么办？</td>
-<td style="text-align:left">如果上下文不够，先确认是广告主行业、广告内容还是展示频道。</td>
-</tr>
-<tr>
-<td style="text-align:left">已知昨天的整体点击率，能解释为什么下降吗？</td>
-<td style="text-align:left">先补齐比较期和分组数据。拆解能定位变化集中在哪里，因果判断还需要额外证据。</td>
-</tr>
-</tbody>
-</table>
-<p>第二道题很容易漏判。给 B 加上标签后，直接关联会把两家的数据都翻倍，56 ÷ 2,000 恰好也是 2.8%。<strong>只核对最终百分比，错误的查询也可能通过测试。</strong> 所以我会把分子、分母和入选对象一起保存，作为下一次复查的依据。</p>
-</section><section id="review"><h2>复习时记住这几件事</h2><ul>
-<li><strong>问的是谁？</strong> 本体明确对象、属性和关系，先分清广告主、广告和广告位。</li>
-<li><strong>每一行代表什么？</strong> 对照两张表的粒度，看一次关联会不会把同一条记录复制多份。</li>
-<li><strong>按什么规则算？</strong> 语义层保存指标口径和数据映射，查询程序负责落实这些约束。</li>
-<li><strong>怎样证明算对了？</strong> 对照原始计数，改变条件做反例测试。遇到两种都说得通的解释，先追问。</li>
-</ul>
-</section></article>
+<path filter="url(#pic1-blur)" d="M64 236 230 162 400 236 230 318Z" fill="#4772E2" opacity=".25"/>
+<polygon points="52.00,223.00 230.00,306.66 408.00,223.00 408.00,236.00 230.00,319.66 52.00,236.00" fill="url(#pic1-side)" stroke="#1A50DB" stroke-width="1.5" stroke-linejoin="round"/><polygon points="230.00,139.34 408.00,223.00 230.00,306.66 52.00,223.00" fill="url(#pic1-blue)" stroke="#1A50DB" stroke-width="1.6" stroke-linejoin="round"/><g transform="matrix(1 .47 -1 .47 230 223)"><rect x="-76" y="-76" width="19" height="22" rx="1.6" fill="#DAEFFF" opacity="0.26"/><rect x="-76" y="-50" width="19" height="22" rx="1.6" fill="#DAEFFF" opacity="0.32"/><rect x="-76" y="-24" width="19" height="22" rx="1.6" fill="#DAEFFF" opacity="0.2"/><rect x="-76" y="2" width="19" height="22" rx="1.6" fill="#DAEFFF" opacity="0.42"/><rect x="-76" y="28" width="19" height="22" rx="1.6" fill="#DAEFFF" opacity="0.26"/><rect x="-76" y="54" width="19" height="22" rx="1.6" fill="#DAEFFF" opacity="0.32"/><rect x="-54" y="-76" width="19" height="22" rx="1.6" fill="#DAEFFF" opacity="0.42"/><rect x="-54" y="-50" width="19" height="22" rx="1.6" fill="#DAEFFF" opacity="0.26"/><rect x="-54" y="-24" width="19" height="22" rx="1.6" fill="#DAEFFF" opacity="0.32"/><rect x="-54" y="2" width="19" height="22" rx="1.6" fill="#DAEFFF" opacity="0.2"/><rect x="-54" y="28" width="19" height="22" rx="1.6" fill="#DAEFFF" opacity="0.42"/><rect x="-54" y="54" width="19" height="22" rx="1.6" fill="#DAEFFF" opacity="0.26"/><rect x="-32" y="-76" width="19" height="22" rx="1.6" fill="#DAEFFF" opacity="0.2"/><rect x="-32" y="-50" width="19" height="22" rx="1.6" fill="#DAEFFF" opacity="0.42"/><rect x="-32" y="-24" width="19" height="22" rx="1.6" fill="#DAEFFF" opacity="0.26"/><rect x="-32" y="2" width="19" height="22" rx="1.6" fill="#DAEFFF" opacity="0.32"/><rect x="-32" y="28" width="19" height="22" rx="1.6" fill="#DAEFFF" opacity="0.2"/><rect x="-32" y="54" width="19" height="22" rx="1.6" fill="#DAEFFF" opacity="0.42"/><rect x="-10" y="-76" width="19" height="22" rx="1.6" fill="#DAEFFF" opacity="0.32"/><rect x="-10" y="-50" width="19" height="22" rx="1.6" fill="#DAEFFF" opacity="0.2"/><rect x="-10" y="-24" width="19" height="22" rx="1.6" fill="#DAEFFF" opacity="0.42"/><rect x="-10" y="2" width="19" height="22" rx="1.6" fill="#DAEFFF" opacity="0.26"/><rect x="-10" y="28" width="19" height="22" rx="1.6" fill="#DAEFFF" opacity="0.32"/><rect x="-10" y="54" width="19" height="22" rx="1.6" fill="#DAEFFF" opacity="0.2"/><rect x="12" y="-76" width="19" height="22" rx="1.6" fill="#DAEFFF" opacity="0.26"/><rect x="12" y="-50" width="19" height="22" rx="1.6" fill="#DAEFFF" opacity="0.32"/><rect x="12" y="-24" width="19" height="22" rx="1.6" fill="#DAEFFF" opacity="0.2"/><rect x="12" y="2" width="19" height="22" rx="1.6" fill="#DAEFFF" opacity="0.42"/><rect x="12" y="28" width="19" height="22" rx="1.6" fill="#DAEFFF" opacity="0.26"/><rect x="12" y="54" width="19" height="22" rx="1.6" fill="#DAEFFF" opacity="0.32"/><rect x="34" y="-76" width="19" height="22" rx="1.6" fill="#DAEFFF" opacity="0.42"/><rect x="34" y="-50" width="19" height="22" rx="1.6" fill="#DAEFFF" opacity="0.26"/><rect x="34" y="-24" width="19" height="22" rx="1.6" fill="#DAEFFF" opacity="0.32"/><rect x="34" y="2" width="19" height="22" rx="1.6" fill="#DAEFFF" opacity="0.2"/><rect x="34" y="28" width="19" height="22" rx="1.6" fill="#DAEFFF" opacity="0.42"/><rect x="34" y="54" width="19" height="22" rx="1.6" fill="#DAEFFF" opacity="0.26"/><rect x="56" y="-76" width="19" height="22" rx="1.6" fill="#DAEFFF" opacity="0.2"/><rect x="56" y="-50" width="19" height="22" rx="1.6" fill="#DAEFFF" opacity="0.42"/><rect x="56" y="-24" width="19" height="22" rx="1.6" fill="#DAEFFF" opacity="0.26"/><rect x="56" y="2" width="19" height="22" rx="1.6" fill="#DAEFFF" opacity="0.32"/><rect x="56" y="28" width="19" height="22" rx="1.6" fill="#DAEFFF" opacity="0.2"/><rect x="56" y="54" width="19" height="22" rx="1.6" fill="#DAEFFF" opacity="0.42"/></g><ellipse cx="385" cy="240.81" rx="2.5" ry="2.7" fill="white" opacity=".95"/><ellipse cx="376" cy="245.04" rx="2.5" ry="2.7" fill="white" opacity=".95"/><ellipse cx="367" cy="249.27" rx="2.5" ry="2.7" fill="white" opacity=".95"/><ellipse cx="75" cy="240.81" rx="2.5" ry="2.7" fill="white" opacity=".95"/><ellipse cx="84" cy="245.04" rx="2.5" ry="2.7" fill="white" opacity=".95"/><ellipse cx="93" cy="249.27" rx="2.5" ry="2.7" fill="white" opacity=".95"/><path d="M79 235.69v-126" stroke="#204EDE" stroke-width="1.1" stroke-dasharray="3 4"/><path d="M230 306.65999999999997v-126" stroke="#204EDE" stroke-width="1.1" stroke-dasharray="3 4"/><path d="M381 235.69v-126" stroke="#204EDE" stroke-width="1.1" stroke-dasharray="3 4"/><polygon points="52.00,163.00 230.00,246.66 408.00,163.00 408.00,172.00 230.00,255.66 52.00,172.00" fill="url(#pic1-mid)" stroke="#376BF0" stroke-width="1.5" stroke-linejoin="round"/><polygon points="230.00,79.34 408.00,163.00 230.00,246.66 52.00,163.00" fill="url(#pic1-face)" stroke="#376BF0" stroke-width="1.6" stroke-linejoin="round"/><g transform="matrix(1 .47 -1 .47 230 163)" stroke-width="1.2" stroke="#81AAFF"><rect x="-76" y="-76" width="28" height="28" rx="1.8" fill="#5C8DFF"/><rect x="-76" y="-45" width="28" height="28" rx="1.8" fill="#B9D5FF"/><rect x="-76" y="-14" width="28" height="28" rx="1.8" fill="#E8F2FF"/><rect x="-76" y="17" width="28" height="28" rx="1.8" fill="#B9D5FF"/><rect x="-76" y="48" width="28" height="28" rx="1.8" fill="#E8F2FF"/><rect x="-45" y="-76" width="28" height="28" rx="1.8" fill="#5C8DFF"/><rect x="-45" y="-45" width="28" height="28" rx="1.8" fill="#E8F2FF"/><rect x="-45" y="-14" width="28" height="28" rx="1.8" fill="#B9D5FF"/><rect x="-45" y="17" width="28" height="28" rx="1.8" fill="#E8F2FF"/><rect x="-45" y="48" width="28" height="28" rx="1.8" fill="#B9D5FF"/><rect x="-14" y="-76" width="28" height="28" rx="1.8" fill="#5C8DFF"/><rect x="-14" y="-45" width="28" height="28" rx="1.8" fill="#B9D5FF"/><rect x="-14" y="-14" width="28" height="28" rx="1.8" fill="#E8F2FF"/><rect x="-14" y="17" width="28" height="28" rx="1.8" fill="#B9D5FF"/><rect x="-14" y="48" width="28" height="28" rx="1.8" fill="#E8F2FF"/><rect x="17" y="-76" width="28" height="28" rx="1.8" fill="#5C8DFF"/><rect x="17" y="-45" width="28" height="28" rx="1.8" fill="#E8F2FF"/><rect x="17" y="-14" width="28" height="28" rx="1.8" fill="#B9D5FF"/><rect x="17" y="17" width="28" height="28" rx="1.8" fill="#FFB449"/><rect x="17" y="48" width="28" height="28" rx="1.8" fill="#B9D5FF"/><rect x="48" y="-76" width="28" height="28" rx="1.8" fill="#5C8DFF"/><rect x="48" y="-45" width="28" height="28" rx="1.8" fill="#B9D5FF"/><rect x="48" y="-14" width="28" height="28" rx="1.8" fill="#E8F2FF"/><rect x="48" y="17" width="28" height="28" rx="1.8" fill="#B9D5FF"/><rect x="48" y="48" width="28" height="28" rx="1.8" fill="#E8F2FF"/></g><polygon points="52.00,97.00 230.00,180.66 408.00,97.00 408.00,104.00 230.00,187.66 52.00,104.00" fill="#CDE4FF" stroke="#3161E5" stroke-width="1.5" stroke-linejoin="round"/><polygon points="230.00,13.34 408.00,97.00 230.00,180.66 52.00,97.00" fill="url(#pic1-face)" stroke="#3161E5" stroke-width="1.6" stroke-linejoin="round"/><path d="M78.00,98.88 l8 -3.8" stroke="#90B7FF" stroke-width="1.25"/><path d="M106.00,112.04 l8 -3.8" stroke="#90B7FF" stroke-width="1.25"/><path d="M134.00,125.20 l8 -3.8" stroke="#90B7FF" stroke-width="1.25"/><path d="M162.00,138.36 l8 -3.8" stroke="#90B7FF" stroke-width="1.25"/><path d="M190.00,151.52 l8 -3.8" stroke="#90B7FF" stroke-width="1.25"/><path d="M218.00,164.68 l8 -3.8" stroke="#90B7FF" stroke-width="1.25"/><path d="M230.00,91.00 L225.00,46.35" stroke="#3465EB" stroke-width="2.3"/><path d="M230.00,91.00 L299.00,65.15" stroke="#3465EB" stroke-width="2.3"/><path d="M230.00,91.00 L313.00,101.81" stroke="#3465EB" stroke-width="2.3"/><path d="M230.00,91.00 L243.00,131.89" stroke="#3465EB" stroke-width="2.3"/><path d="M230.00,91.00 L156.00,103.22" stroke="#3465EB" stroke-width="2.3"/><path d="M230.00,91.00 L155.00,68.91" stroke="#3465EB" stroke-width="2.3"/><path d="M225.00,46.35 L155.00,68.91" stroke="#3465EB" stroke-width="2.3"/><path d="M299.00,65.15 L313.00,101.81" stroke="#3465EB" stroke-width="2.3"/><path d="M243.00,131.89 L156.00,103.22" stroke="#3465EB" stroke-width="2.3"/><ellipse cx="225" cy="49.35" rx="13" ry="7.15" fill="#194BDB" stroke="#194BDB" stroke-width="1.1"/><ellipse cx="225" cy="48.35" rx="13" ry="7.15" fill="#194BDB" stroke="#194BDB" stroke-width="1.1"/><ellipse cx="225" cy="47.35" rx="13" ry="7.15" fill="#194BDB" stroke="#194BDB" stroke-width="1.1"/><ellipse cx="225" cy="46.35" rx="13" ry="7.15" fill="#194BDB" stroke="#194BDB" stroke-width="1.1"/><ellipse cx="225" cy="45.35" rx="13" ry="7.15" fill="#194BDB" stroke="#194BDB" stroke-width="1.1"/><ellipse cx="225" cy="44.35" rx="13" ry="7.15" fill="#194BDB" stroke="#194BDB" stroke-width="1.1"/><ellipse cx="225" cy="43.35" rx="13" ry="7.15" fill="#194BDB" stroke="#194BDB" stroke-width="1.1"/><ellipse cx="225" cy="42.35" rx="13" ry="7.15" fill="#194BDB" stroke="#194BDB" stroke-width="1.1"/><ellipse cx="225" cy="41.35" rx="13" ry="7.15" fill="#396FFC" stroke="#194BDB" stroke-width="1.5"/><ellipse cx="225" cy="41.35" rx="7.15" ry="3.6400000000000006" fill="none" stroke="white" stroke-width="1.35"/><ellipse cx="299" cy="68.15" rx="10" ry="5.5" fill="#BEDAFF" stroke="#194BDB" stroke-width="1.1"/><ellipse cx="299" cy="67.15" rx="10" ry="5.5" fill="#BEDAFF" stroke="#194BDB" stroke-width="1.1"/><ellipse cx="299" cy="66.15" rx="10" ry="5.5" fill="#BEDAFF" stroke="#194BDB" stroke-width="1.1"/><ellipse cx="299" cy="65.15" rx="10" ry="5.5" fill="#BEDAFF" stroke="#194BDB" stroke-width="1.1"/><ellipse cx="299" cy="64.15" rx="10" ry="5.5" fill="#BEDAFF" stroke="#194BDB" stroke-width="1.1"/><ellipse cx="299" cy="63.150000000000006" rx="10" ry="5.5" fill="#BEDAFF" stroke="#194BDB" stroke-width="1.1"/><ellipse cx="299" cy="62.150000000000006" rx="10" ry="5.5" fill="#BEDAFF" stroke="#194BDB" stroke-width="1.1"/><ellipse cx="299" cy="61.150000000000006" rx="10" ry="5.5" fill="#BEDAFF" stroke="#194BDB" stroke-width="1.1"/><ellipse cx="299" cy="60.150000000000006" rx="10" ry="5.5" fill="#FCFDFF" stroke="#194BDB" stroke-width="1.5"/><ellipse cx="155" cy="71.91" rx="10" ry="5.5" fill="#194BDB" stroke="#194BDB" stroke-width="1.1"/><ellipse cx="155" cy="70.91" rx="10" ry="5.5" fill="#194BDB" stroke="#194BDB" stroke-width="1.1"/><ellipse cx="155" cy="69.91" rx="10" ry="5.5" fill="#194BDB" stroke="#194BDB" stroke-width="1.1"/><ellipse cx="155" cy="68.91" rx="10" ry="5.5" fill="#194BDB" stroke="#194BDB" stroke-width="1.1"/><ellipse cx="155" cy="67.91" rx="10" ry="5.5" fill="#194BDB" stroke="#194BDB" stroke-width="1.1"/><ellipse cx="155" cy="66.91" rx="10" ry="5.5" fill="#194BDB" stroke="#194BDB" stroke-width="1.1"/><ellipse cx="155" cy="65.91" rx="10" ry="5.5" fill="#194BDB" stroke="#194BDB" stroke-width="1.1"/><ellipse cx="155" cy="64.91" rx="10" ry="5.5" fill="#194BDB" stroke="#194BDB" stroke-width="1.1"/><ellipse cx="155" cy="63.91" rx="10" ry="5.5" fill="#396FFC" stroke="#194BDB" stroke-width="1.5"/><ellipse cx="155" cy="63.91" rx="5.5" ry="2.8000000000000003" fill="none" stroke="white" stroke-width="1.35"/><ellipse cx="313" cy="104.81" rx="10" ry="5.5" fill="#BEDAFF" stroke="#194BDB" stroke-width="1.1"/><ellipse cx="313" cy="103.81" rx="10" ry="5.5" fill="#BEDAFF" stroke="#194BDB" stroke-width="1.1"/><ellipse cx="313" cy="102.81" rx="10" ry="5.5" fill="#BEDAFF" stroke="#194BDB" stroke-width="1.1"/><ellipse cx="313" cy="101.81" rx="10" ry="5.5" fill="#BEDAFF" stroke="#194BDB" stroke-width="1.1"/><ellipse cx="313" cy="100.81" rx="10" ry="5.5" fill="#BEDAFF" stroke="#194BDB" stroke-width="1.1"/><ellipse cx="313" cy="99.81" rx="10" ry="5.5" fill="#BEDAFF" stroke="#194BDB" stroke-width="1.1"/><ellipse cx="313" cy="98.81" rx="10" ry="5.5" fill="#BEDAFF" stroke="#194BDB" stroke-width="1.1"/><ellipse cx="313" cy="97.81" rx="10" ry="5.5" fill="#BEDAFF" stroke="#194BDB" stroke-width="1.1"/><ellipse cx="313" cy="96.81" rx="10" ry="5.5" fill="#FCFDFF" stroke="#194BDB" stroke-width="1.5"/><ellipse cx="156" cy="106.22" rx="13" ry="7.15" fill="#BEDAFF" stroke="#194BDB" stroke-width="1.1"/><ellipse cx="156" cy="105.22" rx="13" ry="7.15" fill="#BEDAFF" stroke="#194BDB" stroke-width="1.1"/><ellipse cx="156" cy="104.22" rx="13" ry="7.15" fill="#BEDAFF" stroke="#194BDB" stroke-width="1.1"/><ellipse cx="156" cy="103.22" rx="13" ry="7.15" fill="#BEDAFF" stroke="#194BDB" stroke-width="1.1"/><ellipse cx="156" cy="102.22" rx="13" ry="7.15" fill="#BEDAFF" stroke="#194BDB" stroke-width="1.1"/><ellipse cx="156" cy="101.22" rx="13" ry="7.15" fill="#BEDAFF" stroke="#194BDB" stroke-width="1.1"/><ellipse cx="156" cy="100.22" rx="13" ry="7.15" fill="#BEDAFF" stroke="#194BDB" stroke-width="1.1"/><ellipse cx="156" cy="99.22" rx="13" ry="7.15" fill="#BEDAFF" stroke="#194BDB" stroke-width="1.1"/><ellipse cx="156" cy="98.22" rx="13" ry="7.15" fill="#FCFDFF" stroke="#194BDB" stroke-width="1.5"/><ellipse cx="243" cy="134.89" rx="13" ry="7.15" fill="#194BDB" stroke="#194BDB" stroke-width="1.1"/><ellipse cx="243" cy="133.89" rx="13" ry="7.15" fill="#194BDB" stroke="#194BDB" stroke-width="1.1"/><ellipse cx="243" cy="132.89" rx="13" ry="7.15" fill="#194BDB" stroke="#194BDB" stroke-width="1.1"/><ellipse cx="243" cy="131.89" rx="13" ry="7.15" fill="#194BDB" stroke="#194BDB" stroke-width="1.1"/><ellipse cx="243" cy="130.89" rx="13" ry="7.15" fill="#194BDB" stroke="#194BDB" stroke-width="1.1"/><ellipse cx="243" cy="129.89" rx="13" ry="7.15" fill="#194BDB" stroke="#194BDB" stroke-width="1.1"/><ellipse cx="243" cy="128.89" rx="13" ry="7.15" fill="#194BDB" stroke="#194BDB" stroke-width="1.1"/><ellipse cx="243" cy="127.88999999999999" rx="13" ry="7.15" fill="#194BDB" stroke="#194BDB" stroke-width="1.1"/><ellipse cx="243" cy="126.88999999999999" rx="13" ry="7.15" fill="#396FFC" stroke="#194BDB" stroke-width="1.5"/><ellipse cx="243" cy="126.88999999999999" rx="7.15" ry="3.6400000000000006" fill="none" stroke="white" stroke-width="1.35"/><ellipse cx="230" cy="94.0" rx="24" ry="13.200000000000001" fill="#DD7B22" stroke="#DD7B22" stroke-width="1.1"/><ellipse cx="230" cy="93.0" rx="24" ry="13.200000000000001" fill="#DD7B22" stroke="#DD7B22" stroke-width="1.1"/><ellipse cx="230" cy="92.0" rx="24" ry="13.200000000000001" fill="#DD7B22" stroke="#DD7B22" stroke-width="1.1"/><ellipse cx="230" cy="91.0" rx="24" ry="13.200000000000001" fill="#DD7B22" stroke="#DD7B22" stroke-width="1.1"/><ellipse cx="230" cy="90.0" rx="24" ry="13.200000000000001" fill="#DD7B22" stroke="#DD7B22" stroke-width="1.1"/><ellipse cx="230" cy="89.0" rx="24" ry="13.200000000000001" fill="#DD7B22" stroke="#DD7B22" stroke-width="1.1"/><ellipse cx="230" cy="88.0" rx="24" ry="13.200000000000001" fill="#DD7B22" stroke="#DD7B22" stroke-width="1.1"/><ellipse cx="230" cy="87.0" rx="24" ry="13.200000000000001" fill="#DD7B22" stroke="#DD7B22" stroke-width="1.1"/><ellipse cx="230" cy="86.0" rx="24" ry="13.200000000000001" fill="#FFBD55" stroke="#DD7B22" stroke-width="1.5"/><ellipse cx="230" cy="86.0" rx="13.200000000000001" ry="6.720000000000001" fill="none" stroke="white" stroke-width="1.35"/></svg></div>
+ <div class="text">
+ <div class="topic"><b>01</b>智能问数与 ChatBI<span>6 分钟</span></div>
+ <h2 id="title-1"><a href="./chatbi/">SQL 跑通了，<span class="break"></span>为什么结果还会错？<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></a></h2>
+ <p>同一组广告数据算出三个点击率，差别出在指标口径，还是多表关联？</p>
+ </div>
+</div>
+<details>
+ <summary aria-label="第一篇章节目录">章节目录<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 9l7 7 7-7"/></svg></summary>
+ <nav class="chapters" aria-label="智能问数与 ChatBI章节">
+  <a href="./chatbi/#case"><b aria-hidden="true">01</b><span>同一组数据，三个点击率</span></a>
+  <a href="./chatbi/#chatbi"><b aria-hidden="true">02</b><span>智能问数和 ChatBI 有什么区别？</span></a>
+  <a href="./chatbi/#model"><b aria-hidden="true">03</b><span>本体与语义层各补了什么？</span></a>
+  <a href="./chatbi/#sql"><b aria-hidden="true">04</b><span>从一句话到一条查询</span></a>
+  <a href="./chatbi/#test"><b aria-hidden="true">05</b><span>怎样验证问数更准了？</span></a>
+  <a href="./chatbi/#review"><b aria-hidden="true">06</b><span>复习时记住这几件事</span></a>
+ </nav>
+</details>
+</article>
+<article id="entry-2" class="entry" aria-labelledby="title-2">
+<div class="entry-head">
+ <div class="picture" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 460 336" fill="none" aria-hidden="true" focusable="false">
+
+<defs>
+ <linearGradient id="pic2-rim" x2=".65" y2="1"><stop stop-color="#71ACFF"/><stop offset=".45" stop-color="#2967ff"/><stop offset="1" stop-color="#1642c5"/></linearGradient>
+ <linearGradient id="pic2-face" x2=".73" y2="1"><stop stop-color="white"/><stop offset="1" stop-color="#e4f1ff"/></linearGradient>
+ <linearGradient id="pic2-base" x1="0" x2=".9" y2=".9"><stop stop-color="#82b4ff"/><stop offset="1" stop-color="#2460ed"/></linearGradient>
+ <filter id="pic2-soft" x="-50%" y="-100%" width="200%" height="300%"><feGaussianBlur stdDeviation="8"/></filter>
+</defs>
+<g stroke="#80a5ec" stroke-width="1.2"><path stroke-dasharray="3 5" d="M22 174l167-84m139-32 93 42v96l-233 116-156-72M35 184v-61l104-47m195 203 101-51v-77"/><path d="M31 98l74-36h28m180-33 76 36v52m-63 182 73-35h19"/>
+<g fill="#fff"><circle cx="31" cy="98" r="4"/><circle cx="389" cy="117" r="4"/><circle cx="418" cy="264" r="4"/><circle cx="133" cy="62" r="3"/></g>
+<path stroke="#3265eb" stroke-width="1.8" d="M71 270h14m-7-7v14M340 86h16m-8-8v16M83 112h10m-5-5v10m332 11h14m-7-7v14M147 25h10m-5-5v10"/>
+</g>
+<path d="M38 219 253 117 429 201 199 310Z" fill="#6290e6" opacity=".26" filter="url(#pic2-soft)"/>
+<g stroke="#2455d5" stroke-linejoin="round" stroke-width="1.6">
+ <path d="M31 196 201 277 427 169V189L201 299 31 217Z" fill="url(#pic2-base)"/>
+ <path d="M201 277 427 169V189L201 299Z" fill="#2153dc"/>
+ <path d="M31 196 256 89 427 169 201 277Z" fill="url(#pic2-face)"/>
+</g>
+<path d="M42 196 256 94 416 169 201 272Z" stroke="#aacbfb"/>
+<path d="M51 215l43 21m72 35 16 8" stroke="#cadfff" stroke-width="2.5" stroke-linecap="round"/>
+<g stroke="#bae0ff" stroke-width="5" stroke-linecap="round"><path d="M384 199h.1m10-5h.1m10-5h.1"/></g>
+<path d="M76 193 242 113 315 151 151 229Z" fill="#4571d9" opacity=".32" filter="url(#pic2-soft)"/>
+<g transform="matrix(.91 -.33 0 1 191 134)">
+ <circle cx="17" cy="9" r="101" fill="url(#pic2-rim)" stroke="#214ed3" stroke-width="2"/>
+ <path d="M46 -91 62 -82M-38 94l17 9" stroke="#2b65e3" stroke-width="2"/>
+ <circle r="101" fill="url(#pic2-rim)" stroke="#2456df" stroke-width="2"/>
+ <circle r="94" stroke="#87BCFF" stroke-width="1.6"/>
+ <circle r="89" fill="url(#pic2-face)" stroke="#1749d0" stroke-width="2"/>
+ <path d="M0 0V-67A67 67 0 0 1 58 -33.5Z" fill="#ddeaff"/>
+ <path d="M0 0V-67A67 67 0 0 1 27 -61Z" fill="#FFC675"/>
+ <g stroke-linecap="round"><path transform="rotate(0)" d="M0 -82v10" stroke="#2452d6" stroke-width="3.7"/><path transform="rotate(6)" d="M0 -82v4" stroke="#89aaf8" stroke-width="1.6"/><path transform="rotate(12)" d="M0 -82v4" stroke="#89aaf8" stroke-width="1.6"/><path transform="rotate(18)" d="M0 -82v4" stroke="#89aaf8" stroke-width="1.6"/><path transform="rotate(24)" d="M0 -82v4" stroke="#89aaf8" stroke-width="1.6"/><path transform="rotate(30)" d="M0 -82v10" stroke="#2452d6" stroke-width="3.7"/><path transform="rotate(36)" d="M0 -82v4" stroke="#89aaf8" stroke-width="1.6"/><path transform="rotate(42)" d="M0 -82v4" stroke="#89aaf8" stroke-width="1.6"/><path transform="rotate(48)" d="M0 -82v4" stroke="#89aaf8" stroke-width="1.6"/><path transform="rotate(54)" d="M0 -82v4" stroke="#89aaf8" stroke-width="1.6"/><path transform="rotate(60)" d="M0 -82v10" stroke="#2452d6" stroke-width="3.7"/><path transform="rotate(66)" d="M0 -82v4" stroke="#89aaf8" stroke-width="1.6"/><path transform="rotate(72)" d="M0 -82v4" stroke="#89aaf8" stroke-width="1.6"/><path transform="rotate(78)" d="M0 -82v4" stroke="#89aaf8" stroke-width="1.6"/><path transform="rotate(84)" d="M0 -82v4" stroke="#89aaf8" stroke-width="1.6"/><path transform="rotate(90)" d="M0 -82v10" stroke="#2452d6" stroke-width="3.7"/><path transform="rotate(96)" d="M0 -82v4" stroke="#89aaf8" stroke-width="1.6"/><path transform="rotate(102)" d="M0 -82v4" stroke="#89aaf8" stroke-width="1.6"/><path transform="rotate(108)" d="M0 -82v4" stroke="#89aaf8" stroke-width="1.6"/><path transform="rotate(114)" d="M0 -82v4" stroke="#89aaf8" stroke-width="1.6"/><path transform="rotate(120)" d="M0 -82v10" stroke="#2452d6" stroke-width="3.7"/><path transform="rotate(126)" d="M0 -82v4" stroke="#89aaf8" stroke-width="1.6"/><path transform="rotate(132)" d="M0 -82v4" stroke="#89aaf8" stroke-width="1.6"/><path transform="rotate(138)" d="M0 -82v4" stroke="#89aaf8" stroke-width="1.6"/><path transform="rotate(144)" d="M0 -82v4" stroke="#89aaf8" stroke-width="1.6"/><path transform="rotate(150)" d="M0 -82v10" stroke="#2452d6" stroke-width="3.7"/><path transform="rotate(156)" d="M0 -82v4" stroke="#89aaf8" stroke-width="1.6"/><path transform="rotate(162)" d="M0 -82v4" stroke="#89aaf8" stroke-width="1.6"/><path transform="rotate(168)" d="M0 -82v4" stroke="#89aaf8" stroke-width="1.6"/><path transform="rotate(174)" d="M0 -82v4" stroke="#89aaf8" stroke-width="1.6"/><path transform="rotate(180)" d="M0 -82v10" stroke="#2452d6" stroke-width="3.7"/><path transform="rotate(186)" d="M0 -82v4" stroke="#89aaf8" stroke-width="1.6"/><path transform="rotate(192)" d="M0 -82v4" stroke="#89aaf8" stroke-width="1.6"/><path transform="rotate(198)" d="M0 -82v4" stroke="#89aaf8" stroke-width="1.6"/><path transform="rotate(204)" d="M0 -82v4" stroke="#89aaf8" stroke-width="1.6"/><path transform="rotate(210)" d="M0 -82v10" stroke="#2452d6" stroke-width="3.7"/><path transform="rotate(216)" d="M0 -82v4" stroke="#89aaf8" stroke-width="1.6"/><path transform="rotate(222)" d="M0 -82v4" stroke="#89aaf8" stroke-width="1.6"/><path transform="rotate(228)" d="M0 -82v4" stroke="#89aaf8" stroke-width="1.6"/><path transform="rotate(234)" d="M0 -82v4" stroke="#89aaf8" stroke-width="1.6"/><path transform="rotate(240)" d="M0 -82v10" stroke="#2452d6" stroke-width="3.7"/><path transform="rotate(246)" d="M0 -82v4" stroke="#89aaf8" stroke-width="1.6"/><path transform="rotate(252)" d="M0 -82v4" stroke="#89aaf8" stroke-width="1.6"/><path transform="rotate(258)" d="M0 -82v4" stroke="#89aaf8" stroke-width="1.6"/><path transform="rotate(264)" d="M0 -82v4" stroke="#89aaf8" stroke-width="1.6"/><path transform="rotate(270)" d="M0 -82v10" stroke="#2452d6" stroke-width="3.7"/><path transform="rotate(276)" d="M0 -82v4" stroke="#89aaf8" stroke-width="1.6"/><path transform="rotate(282)" d="M0 -82v4" stroke="#89aaf8" stroke-width="1.6"/><path transform="rotate(288)" d="M0 -82v4" stroke="#89aaf8" stroke-width="1.6"/><path transform="rotate(294)" d="M0 -82v4" stroke="#89aaf8" stroke-width="1.6"/><path transform="rotate(300)" d="M0 -82v10" stroke="#2452d6" stroke-width="3.7"/><path transform="rotate(306)" d="M0 -82v4" stroke="#89aaf8" stroke-width="1.6"/><path transform="rotate(312)" d="M0 -82v4" stroke="#89aaf8" stroke-width="1.6"/><path transform="rotate(318)" d="M0 -82v4" stroke="#89aaf8" stroke-width="1.6"/><path transform="rotate(324)" d="M0 -82v4" stroke="#89aaf8" stroke-width="1.6"/><path transform="rotate(330)" d="M0 -82v10" stroke="#2452d6" stroke-width="3.7"/><path transform="rotate(336)" d="M0 -82v4" stroke="#89aaf8" stroke-width="1.6"/><path transform="rotate(342)" d="M0 -82v4" stroke="#89aaf8" stroke-width="1.6"/><path transform="rotate(348)" d="M0 -82v4" stroke="#89aaf8" stroke-width="1.6"/><path transform="rotate(354)" d="M0 -82v4" stroke="#89aaf8" stroke-width="1.6"/></g>
+ <path d="M-37 -25 0 0 52 -30" stroke="#10389e" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+ <path d="M-6 12 26 -56" stroke="#ea8316" stroke-width="3.5" stroke-linecap="round"/>
+ <circle r="9.5" fill="#ffb544" stroke="#d36a0c" stroke-width="1.6"/><circle r="3.7" fill="#fff8e3"/>
+</g>
+<g transform="matrix(1 -.48 1 .48 140 231)" stroke-linejoin="round">
+ <path d="M0 0H208M0 38H208" stroke="#86adfb" stroke-width="3"/>
+ <path d="M0 0H133M0 38H177" stroke="#2358de" stroke-width="4"/>
+ <path d="M133 0 177 38" stroke="#dd800c" stroke-width="2.5" stroke-dasharray="5 4"/>
+ <g stroke="#1953df" stroke-width="2.2" fill="#477dfa">
+ <circle cx="19" cy="0" r="9"/><circle cx="19" cy="38" r="9"/><circle cx="76" cy="0" r="9"/><circle cx="76" cy="38" r="9"/>
+ </g><g stroke="white" stroke-width="2"><circle cx="19" cy="0" r="4"/><circle cx="19" cy="38" r="4"/><circle cx="76" cy="0" r="4"/><circle cx="76" cy="38" r="4"/></g>
+ <g fill="#ffb142" stroke="#c56c0f" stroke-width="1.8"><circle cx="133" cy="0" r="10"/><circle cx="177" cy="38" r="10"/></g>
+ <g fill="#fff9e9"><circle cx="133" cy="0" r="4"/><circle cx="177" cy="38" r="4"/></g>
+</g></svg></div>
+ <div class="text">
+ <div class="topic"><b>02</b>广告特征一致性<span>8 分钟</span></div>
+ <h2 id="title-2"><a href="./feature-consistency/">近十分钟的点击，<span class="break"></span>算两次还是三次？<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></a></h2>
+ <p>移动模型的读取时刻，看看同一条点击记录为什么只出现在训练样本里。</p>
+ </div>
+</div>
+<details>
+ <summary aria-label="第二篇章节目录">章节目录<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 9l7 7 7-7"/></svg></summary>
+ <nav class="chapters" aria-label="广告特征一致性章节">
+  <a href="./feature-consistency/#time"><b aria-hidden="true">01</b><span>一次点击，两个时间</span></a>
+  <a href="./feature-consistency/#features"><b aria-hidden="true">02</b><span>动态行为与过程，分别在描述谁？</span></a>
+  <a href="./feature-consistency/#pair"><b aria-hidden="true">03</b><span>在一致性项目里，先把两边配对</span></a>
+  <a href="./feature-consistency/#reconcile"><b aria-hidden="true">04</b><span>沿着两条路径找第一处差异</span></a>
+  <a href="./feature-consistency/#evidence"><b aria-hidden="true">05</b><span>哪些证据能把原因说清楚？</span></a>
+  <a href="./feature-consistency/#checks"><b aria-hidden="true">06</b><span>怎样让下一次排查更快？</span></a>
+ </nav>
+</details>
+</article>
+<article id="entry-3" class="entry" aria-labelledby="title-3">
+<div class="entry-head">
+ <div class="picture" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 460 336" fill="none" aria-hidden="true" focusable="false">
+
+<defs>
+ <linearGradient id="pic3-ceramic" x2=".65" y2="1"><stop stop-color="white"/><stop offset="1" stop-color="#dcecff"/></linearGradient>
+ <linearGradient id="pic3-alloy" x2="1" y2="0"><stop stop-color="#84afff"/><stop offset=".21" stop-color="#c5e0ff"/><stop offset=".38" stop-color="#e4f4ff"/><stop offset=".77" stop-color="#8fbdff"/><stop offset="1" stop-color="#5188fd"/></linearGradient>
+ <linearGradient id="pic3-cobalt" x2="1" y2=".4"><stop stop-color="#4f8aff"/><stop offset=".45" stop-color="#2e6dff"/><stop offset="1" stop-color="#1641c9"/></linearGradient>
+ <linearGradient id="pic3-amber" x2=".9" y2=".5"><stop stop-color="#ffdf94"/><stop offset="1" stop-color="#ff9d25"/></linearGradient>
+ <filter id="pic3-soft" x="-28%" y="-60%" width="156%" height="220%"><feGaussianBlur stdDeviation="7"/></filter>
+</defs>
+<g stroke="#80a4ea" stroke-width="1.25">
+ <path stroke-dasharray="3 5" d="M19 161V95L168 21l67 33m19-9 46-23m121 91 18 9v62l-42 21M39 240l149 74 58-29m-75-46 36 18m-82-198 47-24 127 63"/>
+ <path d="M36 79l96-48h39m269 126-48 24h-41M19 207v11l114 57h49M296 145l-36 18h-41m-32 135 65-33"/>
+ <g fill="white"><circle cx="171" cy="31" r="3.5"/><circle cx="351" cy="181" r="3.8"/><circle cx="182" cy="275" r="3.5"/><circle cx="219" cy="163" r="3"/></g>
+ <path stroke="#3a72f5" stroke-width="1.9" d="M34 51h14m-7-7v14M217 52h12m-6-6v12m206 13h12m-6-6v12M83 286h11m-5.5-5.5v11M365 160h14m-7-7v14M422 295h9m-4.5-4.5v9"/>
+</g>
+<g fill="#3864ce" opacity=".25" filter="url(#pic3-soft)">
+ <ellipse cx="117" cy="218" rx="85" ry="36"/>
+ <path d="M247 114l90-45 90 45-90 45zM247 274l90-45 90 45-90 45z"/>
+</g>
+<g stroke-linejoin="round" stroke-linecap="round" stroke-width="1.75" stroke="#2355d6">
+ <!-- The two stacked versions share a storage base. -->
+ <path d="M28 194v13a88 41 0 0 0 176 0v-13" fill="url(#pic3-cobalt)"/>
+ <ellipse cx="116" cy="194" rx="88" ry="41" fill="#91bcff"/>
+ <path d="M33 147v43a83 38 0 0 0 166 0v-43" fill="url(#pic3-alloy)"/>
+ <path d="M34 177a82 38 0 0 0 164 0v10a82 38 0 0 1-164 0z" stroke="#df790c" stroke-width="1.25" fill="url(#pic3-amber)"/>
+ <ellipse cx="116" cy="147" rx="83" ry="38" fill="url(#pic3-ceramic)"/>
+ <path d="M41 130v14a75 34 0 0 0 150 0v-14" fill="#194ccf"/>
+ <path d="M33 91v45a83 38 0 0 0 166 0V91" fill="url(#pic3-alloy)"/>
+ <path d="M34 123a82 38 0 0 0 164 0v10a82 38 0 0 1-164 0z" fill="url(#pic3-cobalt)" stroke-width="1.25"/>
+ <ellipse cx="116" cy="91" rx="83" ry="38" fill="url(#pic3-ceramic)"/>
+ <ellipse cx="116" cy="91" rx="74" ry="33" stroke="#a5c8ff" stroke-width="1.3"/>
+ <g transform="matrix(1 .5 -1 .5 116 91)" stroke-width="1.4">
+  <rect x="-33" y="-31" width="66" height="62" rx="4" fill="#edf6ff"/>
+  <path d="M-33-15v-12q0-4 4-4h58q4 0 4 4v12z" fill="#3674fc"/>
+  <path d="M-33 0h66M-33 15h66M-11-15v46M11-15v46" stroke="#6993f8"/>
+  <path d="M-10 1h20v13h-20z" fill="#72a5ff" stroke="none"/>
+  <path d="M-32 1h20v13h-20zM12 16h20v11q0 3-3 3H12z" fill="#c6dfff" stroke="none"/>
+ </g>
+ <g fill="#fff" stroke-width="1.25">
+  <path d="M49 128l22 10v9l-22-10zM49 182l22 10v9l-22-10z"/>
+  <path d="M53 134l14 6m-14 48 14 6" stroke="#4076ec" stroke-width="2.4"/>
+  <path d="M94 145h.1m10 1.4h.1m10 .6h.1m-20 52h.1m10 1.4h.1m10 .6h.1" stroke="#1d52df" stroke-width="5.5"/>
+ </g>
+ <!-- Upper model, already migrated. -->
+ <path d="M246 86l91 45 91-45v18l-91 45-91-45z" fill="url(#pic3-cobalt)"/>
+ <path d="M337 131l91-45v18l-91 45z" fill="#1745c8"/>
+ <path d="M246 86l91-45 91 45-91 45z" fill="url(#pic3-ceramic)"/>
+ <path d="M258 86l79-39 79 39-79 39z" stroke="#b0cdff" stroke-width="1.2"/>
+ <path d="M381 118l.1-.1m10-5 .1-.1m10-5 .1-.1" stroke="#d3ecff" stroke-width="4.5"/>
+ <path d="M290 93l51 24 55-28-49-22z" fill="#8cb7ff" opacity=".45" stroke="none"/>
+ <path d="M345 28l20 10v47l-20-10z" fill="url(#pic3-alloy)"/>
+ <path d="M365 38l20-10v47l-20 10z" fill="url(#pic3-cobalt)"/>
+ <path d="M345 28l20-10 20 10-20 10z" fill="#f4faff"/>
+ <path d="M317 55l20 10v34l-20-10z" fill="url(#pic3-alloy)"/>
+ <path d="M337 65l20-10v34l-20 10z" fill="url(#pic3-cobalt)"/>
+ <path d="M317 55l20-10 20 10-20 10z" fill="#f4faff"/>
+ <path d="M289 83l20 10v20l-20-10z" fill="url(#pic3-alloy)"/>
+ <path d="M309 93l20-10v20l-20 10z" fill="url(#pic3-cobalt)"/>
+ <path d="M289 83l20-10 20 10-20 10z" fill="#f4faff"/>
+ <path d="M169 150l102-51" stroke="#2957d5" stroke-width="11"/>
+ <path d="M169 148l102-51" stroke="#6197ff" stroke-width="6"/>
+ <path d="M211 122l13-1-8 11" stroke="white" stroke-width="3"/>
+ <ellipse cx="169" cy="150" rx="9" ry="11" fill="#316bff"/>
+ <ellipse cx="169" cy="150" rx="4" ry="5.5" fill="white" stroke="none"/>
+ <!-- Lower model, still reading the earlier version. -->
+ <path d="M169 204l115 57" stroke="#d8720c" stroke-width="11"/>
+ <path d="M169 202l115 57" stroke="#ffb73c" stroke-width="7"/>
+ <path d="M218 221l8 11-13-1" stroke="white" stroke-width="3"/>
+ <ellipse cx="169" cy="204" rx="9" ry="11" fill="#ffb038" stroke="#ca6f0c"/>
+ <ellipse cx="169" cy="204" rx="4" ry="5.5" fill="#fff9ea" stroke="none"/>
+ <path d="M246 248l91 45 91-45v18l-91 45-91-45z" fill="url(#pic3-cobalt)"/>
+ <path d="M337 293l91-45v18l-91 45z" fill="#1745c8"/>
+ <path d="M246 248l91-45 91 45-91 45z" fill="url(#pic3-ceramic)"/>
+ <path d="M258 248l79-39 79 39-79 39z" stroke="#b0cdff" stroke-width="1.2"/>
+ <path d="M381 280l.1-.1m10-5 .1-.1m10-5 .1-.1" stroke="#ffd193" stroke-width="4.5"/>
+ <path d="M284 242l53-26 52 26-52 27zM284 242h105M337 216v53" stroke="#356dff" stroke-width="2.75"/>
+ <g fill="url(#pic3-cobalt)">
+  <ellipse cx="337" cy="216" rx="12" ry="7"/><ellipse cx="284" cy="242" rx="12" ry="7"/>
+  <ellipse cx="389" cy="242" rx="12" ry="7"/><ellipse cx="337" cy="269" rx="12" ry="7"/>
+ </g>
+ <g fill="#cee6ff">
+  <ellipse cx="337" cy="212" rx="12" ry="7"/><ellipse cx="284" cy="238" rx="12" ry="7"/>
+  <ellipse cx="389" cy="238" rx="12" ry="7"/><ellipse cx="337" cy="265" rx="12" ry="7"/>
+ </g>
+ <path d="M318 233v9a19 10 0 0 0 38 0v-9" fill="#ff9721" stroke="#d8750c"/>
+ <ellipse cx="337" cy="233" rx="19" ry="10" fill="url(#pic3-amber)" stroke="#d8750c"/>
+ <ellipse cx="337" cy="233" rx="10" ry="5" stroke="#fffde8" stroke-width="2.4"/>
+</g></svg></div>
+ <div class="text">
+ <div class="topic"><b>03</b>逆向建模与领域本体<span>8 分钟</span></div>
+ <h2 id="title-3"><a href="./feature-lifecycle/">问题修好了，<span class="break"></span>旧版特征能下线吗？<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></a></h2>
+ <p>沿着一次排查往回走，区分特征取值、异常和资产各自的生命周期。</p>
+ </div>
+</div>
+<details>
+ <summary aria-label="第三篇章节目录">章节目录<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 9l7 7 7-7"/></svg></summary>
+ <nav class="chapters" aria-label="逆向建模与领域本体章节">
+  <a href="./feature-lifecycle/#closed"><b aria-hidden="true">01</b><span>从一条已关闭的问题说起</span></a>
+  <a href="./feature-lifecycle/#reverse"><b aria-hidden="true">02</b><span>沿着结果往回走，做一次逆向建模</span></a>
+  <a href="./feature-lifecycle/#ontology"><b aria-hidden="true">03</b><span>把一次排查变成可复用的领域本体</span></a>
+  <a href="./feature-lifecycle/#lifetimes"><b aria-hidden="true">04</b><span>取值、异常和资产，各有一条时间线</span></a>
+  <a href="./feature-lifecycle/#retire"><b aria-hidden="true">05</b><span>模型 B 没有报错，能停产吗？</span></a>
+  <a href="./feature-lifecycle/#pilot"><b aria-hidden="true">06</b><span>建全生命周期本体，从一项共享特征开始</span></a>
+ </nav>
+</details>
+</article>
+<article id="entry-4" class="entry" aria-labelledby="title-4">
+<div class="entry-head">
+ <div class="picture" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 460 336" fill="none" aria-hidden="true" focusable="false">
+
+<defs>
+ <linearGradient id="pic4-ceramic" x2=".65" y2="1"><stop stop-color="white"/><stop offset="1" stop-color="#d5e7ff"/></linearGradient>
+ <linearGradient id="pic4-alloy" x2="0" y2="1"><stop stop-color="#fbfdff"/><stop offset="1" stop-color="#b0d0ff"/></linearGradient>
+ <linearGradient id="pic4-cobalt" x2=".74" y2="1"><stop stop-color="#669bff"/><stop offset=".55" stop-color="#2e6bfc"/><stop offset="1" stop-color="#1644d1"/></linearGradient>
+ <linearGradient id="pic4-amber" x2=".5" y2="1"><stop stop-color="#ffdf8a"/><stop offset="1" stop-color="#ffac3b"/></linearGradient>
+ <filter id="pic4-soft" x="-28%" y="-50%" width="156%" height="200%"><feGaussianBlur stdDeviation="6"/></filter>
+ <g id="pic4-basePlate" stroke="#2451cd" stroke-linejoin="round" stroke-width="1.7">
+  <path d="M-89 0v15q0 4 5 7l76 36q8 4 16 0l76-36q5-3 5-7V0" fill="url(#pic4-cobalt)"/>
+  <path d="M0 44v16q5 0 10-3l74-35q5-3 5-7V0Z" fill="#1844c2"/>
+  <path d="M-84-6l76-36q8-4 16 0L84-6q10 6 0 12L8 42q-8 4-16 0L-84 6q-10-6 0-12Z" fill="url(#pic4-ceramic)"/>
+  <path d="M-77 0 0-37 77 0 0 37Z" stroke="#a5c7ff" stroke-width="1.4"/>
+  <path d="M30 38l.1-.1m10-4.7.1-.1m10-4.7.1-.1" stroke-linecap="round" stroke-width="4.6" stroke="#dcecff"/>
+ </g>
+ <g id="pic4-bTile" stroke="#174bcf" stroke-width="1.9" stroke-linejoin="round">
+   <path d="M-33-32l10-6h53q8 0 8 8v48q0 7-5 10l-10 6z" fill="#83aeff"/>
+   <path d="M26-27l12-6v53q0 6-6 9l-10 5" fill="#204cc6"/>
+   <rect x="-36" y="-32" width="64" height="67" rx="9" fill="url(#pic4-cobalt)"/>
+   <path d="M-30-20q0-6 6-6h35" stroke="#aaceff" stroke-linecap="round"/>
+   <path d="M-14-12h11q10 0 10 7 0 7-10 7h-11m0-14v29h12q11 0 11-8 0-7-12-7" stroke="#fff" stroke-width="5.4" stroke-linecap="round"/>
+ </g>
+ <g id="pic4-amberTile" stroke="#d27a13" stroke-width="1.75" stroke-linejoin="round">
+  <path d="M-33-32l10-6h53q8 0 8 8v48q0 7-5 10l-10 6z" fill="#ffedc2"/>
+  <path d="M26-27l12-6v53q0 6-6 9l-10 5" fill="#ee8d1f"/>
+  <rect x="-36" y="-32" width="64" height="67" rx="9" fill="url(#pic4-amber)"/>
+  <path d="M-30-20q0-6 6-6h35" stroke="#fff6dd" stroke-linecap="round"/>
+ </g>
+</defs>
+<g stroke="#81a6e9" stroke-width="1.25">
+ <path stroke-dasharray="4 5" d="M12 184v-51l66-33V76l64-32m164-6 73 37v31l68 34v48M25 282l88 43 69-32m99 2 66 30 87-43"/>
+ <path d="m33 154 51-25h24m246 0h30l49 24M155 308l33-16h30m25 0h30l34 17M179 23h98"/>
+ <g fill="#fff"><circle cx="33" cy="154" r="3.5"/><circle cx="433" cy="153" r="3.5"/><circle cx="218" cy="292" r="3"/><circle cx="243" cy="292" r="3"/></g>
+ <path stroke="#3a72f5" stroke-width="2" d="M32 69h14m-7-7v14m367-3h14m-7-7v14M61 184h12m-6-6v12m319-6h12m-6-6v12M223 315h14m-7-7v14"/>
+</g>
+<g fill="#285ac1" opacity=".24" filter="url(#pic4-soft)">
+ <ellipse cx="230" cy="133" rx="137" ry="18"/>
+ <path d="M24 266l87-42 88 42-88 42zM260 266l88-42 88 42-88 42z"/>
+</g>
+<g stroke-linejoin="round" stroke-linecap="round">
+ <path d="M230 127v34H111q-11 0-11 11v32m130-43h119q11 0 11 11v32" stroke="#2853c3" stroke-width="9"/>
+ <path d="M230 127v32H111q-11 0-11 11v32m130-43h119q11 0 11 11v32" stroke="#91baff" stroke-width="4.5"/>
+ <circle cx="230" cy="160" r="9.5" fill="url(#pic4-ceramic)" stroke="#1f4dce" stroke-width="2"/>
+ <circle cx="230" cy="160" r="4.4" fill="#316cf5"/>
+ <path d="m94 177 6 6 6-6m248 0 6 6 6-6" stroke="#fff" stroke-width="2.8"/>
+ <g stroke="#2451cd" stroke-width="1.9">
+  <path d="M91 108v12q0 11 13 11h239q7 0 14-5l16-12q5-3 5-10V93" fill="url(#pic4-cobalt)"/>
+  <path d="M96 102l22-17q3-3 10-3h239q19 0 7 13l-21 17q-5 5-14 5H103q-20 0-7-15Z" fill="url(#pic4-ceramic)"/>
+  <path d="M103 125h26m9 0h4" stroke="white" stroke-width="3"/>
+ </g>
+ <use href="#pic4-amberTile" x="145" y="69"/>
+ <path d="M127 86l13-30 13 30m-20-10h14" stroke="#7e4112" stroke-width="5.5"/>
+ <use href="#pic4-bTile" x="230" y="69"/>
+ <use href="#pic4-amberTile" x="315" y="69"/>
+ <path d="M322 60a15 15 0 1 0 0 22" stroke="#7e4112" stroke-width="5.5"/>
+ <use href="#pic4-basePlate" x="111" y="242"/>
+ <use href="#pic4-basePlate" x="349" y="242"/>
+ <use href="#pic4-bTile" x="111" y="213"/>
+ <use href="#pic4-bTile" x="349" y="213"/>
+ <path d="M216 224h28m-28 12h28" stroke="#245ae3" stroke-width="7"/>
+</g>
+</svg></div>
+ <div class="text">
+ <div class="topic"><b>04</b>特征一致性项目复盘<span>10 分钟</span></div>
+ <h2 id="title-4"><a href="./feature-governance/">训推一致了，<span class="break"></span>特征就对了吗？<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></a></h2>
+ <p>训练和预测都只取了素材 B。对照业务规则，看看质量日报里的 98% 漏掉了什么。</p>
+ </div>
+</div>
+<details>
+ <summary aria-label="第四篇章节目录">章节目录<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 9l7 7 7-7"/></svg></summary>
+ <nav class="chapters" aria-label="特征一致性项目复盘章节">
+  <a href="./feature-governance/#pass"><b aria-hidden="true">01</b><span>一次不会触发告警的错误</span></a>
+  <a href="./feature-governance/#rule"><b aria-hidden="true">02</b><span>给两份结果找一个共同的参照</span></a>
+  <a href="./feature-governance/#trace"><b aria-hidden="true">03</b><span>同样是三个变一个，先查哪一步？</span></a>
+  <a href="./feature-governance/#source"><b aria-hidden="true">04</b><span>一份数据为什么要存好几次？</span></a>
+  <a href="./feature-governance/#measure"><b aria-hidden="true">05</b><span>一张 98% 的日报，能回答什么？</span></a>
+  <a href="./feature-governance/#plan"><b aria-hidden="true">06</b><span>如果重做一次，我会先改这三处</span></a>
+ </nav>
+</details>
+</article>
+<article id="entry-5" class="entry" aria-labelledby="title-5">
+<div class="entry-head">
+ <div class="picture" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 460 336" fill="none" aria-hidden="true" focusable="false">
+
+<defs>
+ <linearGradient id="pic5-fpaper" x2=".7" y2="1"><stop stop-color="#fff"/><stop offset="1" stop-color="#deedff"/></linearGradient>
+ <linearGradient id="pic5-fedge" x2=".8" y2="1"><stop stop-color="#b6d3ff"/><stop offset=".5" stop-color="#78a9ff"/><stop offset="1" stop-color="#517ded"/></linearGradient>
+ <linearGradient id="pic5-fblue" x2=".88" y2="1"><stop stop-color="#6796ff"/><stop offset=".5" stop-color="#316bf8"/><stop offset="1" stop-color="#133bba"/></linearGradient>
+ <linearGradient id="pic5-fwarm" x2=".3" y2="1"><stop stop-color="#ffe494"/><stop offset="1" stop-color="#ffad36"/></linearGradient>
+ <linearGradient id="pic5-frim" x2=".8" y2="1"><stop stop-color="#f4fbff"/><stop offset=".26" stop-color="#79aeff"/><stop offset=".57" stop-color="#397bf4"/><stop offset=".84" stop-color="#c8e7ff"/><stop offset="1" stop-color="#568aff"/></linearGradient>
+ <radialGradient id="pic5-fglass"><stop stop-color="#fff"/><stop offset=".77" stop-color="#e5f3ff"/><stop offset="1" stop-color="#b6d7ff"/></radialGradient>
+ <filter id="pic5-fsoft" x="-32%" y="-35%" width="185%" height="200%"><feGaussianBlur stdDeviation="7"/></filter>
+ <g id="pic5-file5" stroke="#2555cd" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round">
+  <rect x="4" y="7" width="214" height="216" rx="15" fill="url(#pic5-fedge)"/>
+  <rect width="214" height="216" rx="15" fill="url(#pic5-fpaper)"/>
+  <path d="M0 35V15Q0 0 15 0H199Q214 0 214 15V35Z" fill="url(#pic5-fblue)"/>
+  <g fill="#eff8ff" stroke="none"><circle cx="19" cy="18" r="4"/><circle cx="33" cy="18" r="4"/><circle cx="47" cy="18" r="4"/></g>
+  <path d="M160 18h34" stroke="#bad9ff" stroke-width="4"/>
+  <path d="M20 57h56m15 0h25" stroke="#4c7fee" stroke-width="6"/>
+  <path d="M20 72h115m12 0h42" stroke="#aecbff" stroke-width="5"/>
+  <rect x="18" y="91" width="178" height="106" rx="8" fill="#f8fbff" stroke="#98befb" stroke-width="1.4"/>
+  <path d="M18 143H196M18 170H196M63 91v106M108 91v106M153 91v106" stroke="#b6cef2" stroke-width="1.4"/>
+  <g fill="#dceaff" stroke="#95bafd" stroke-width="1.4">
+   <rect x="23" y="99" width="35" height="35" rx="6"/><rect x="68" y="99" width="35" height="35" rx="6"/>
+   <rect x="113" y="99" width="35" height="35" rx="6"/><rect x="158" y="99" width="33" height="35" rx="6"/>
+  </g>
+  <g stroke="#3563ce" stroke-width="3.2">
+   <path d="M33 125 40 108 47 125M36 119h8M79 108v17h7q6 0 6-4 0-5-6-5h-7m0-8h7q5 0 5 4t-5 4M137 111a9 9 0 1 0 0 11M169 108v17h4a8.5 8.5 0 1 0 0-17z"/>
+  </g>
+  <path d="M29 155h22m23 0h21m22 0h15m27 0h20M29 183h19m28 0h16m26 0h19m22 0h21" stroke="#91b4ef" stroke-width="4"/>
+ </g>
+</defs>
+<g stroke="#82a9ee" stroke-width="1.4" stroke-linecap="round">
+ <path d="M14 173v-43l53-26m32-50 62-30h40m117 7 56 28v31l67 34v83M31 243l34 17v21l76 37 59-29m65 11 29 15h44" stroke-dasharray="3 6"/>
+ <path d="M39 200H15v22M369 50h24l30 15m-88 226h-36l-36 16"/><g fill="#fff"><circle cx="15" cy="222" r="3.7"/><circle cx="423" cy="65" r="3.7"/><circle cx="263" cy="307" r="3.7"/></g>
+ <path stroke="#447ffd" stroke-width="2" d="M30 75h15m-7.5-7.5v15M423 189h13m-6.5-6.5v13M189 316h12m-6-6v12M232 24h12m-6-6v12M45 282h12m-6-6v12"/>
+</g>
+<g opacity=".21" fill="#1952b1" filter="url(#pic5-fsoft)">
+ <rect x="63" y="78" width="230" height="221" rx="20" transform="rotate(-11 178 188)"/>
+ <rect x="134" y="63" width="218" height="222" rx="20" transform="rotate(7 243 174)"/>
+ <path d="m268 220 68 79 32-15-65-84Z"/>
+</g>
+<use href="#pic5-file5" transform="translate(38 89) rotate(-12) scale(.93)"/>
+<use href="#pic5-file5" transform="translate(168 30) rotate(7)"/>
+<g transform="translate(255 157)" stroke="#1f4cc5" stroke-linejoin="round">
+ <circle cx="0" cy="8" r="74" fill="#1840ba" opacity=".23" filter="url(#pic5-fsoft)" stroke="none"/>
+ <g transform="rotate(-40)" stroke-width="2">
+  <rect x="-10" y="66" width="20" height="40" rx="4" fill="url(#pic5-frim)"/>
+  <rect x="-17.5" y="89" width="35" height="86" rx="16" fill="url(#pic5-fblue)"/>
+  <rect x="-18" y="88" width="36" height="12" rx="4" fill="url(#pic5-frim)"/>
+  <path d="M-8 110v46" stroke="#93b9ff" stroke-width="4.5" stroke-linecap="round"/>
+ </g>
+ <circle cx="1" cy="6" r="76" fill="url(#pic5-fblue)" stroke-width="2.5"/>
+ <circle r="76" fill="url(#pic5-frim)" stroke-width="2.4"/>
+ <circle r="64" fill="url(#pic5-fglass)" stroke-width="2"/>
+ <path d="M-69-7a69 69 0 0 1 80-61" stroke="white" stroke-width="3" stroke-linecap="round"/>
+ <g transform="rotate(7)" stroke-linecap="round">
+  <path d="M-54-21v40m108-40v40M-30-48H30m-60 96H30" stroke="#93baf4" stroke-width="2.5"/>
+  <rect x="-34" y="-30" width="68" height="69" rx="12" fill="#e98e28" stroke="#bb6510" stroke-width="2"/>
+  <rect x="-34" y="-36" width="68" height="69" rx="12" fill="url(#pic5-fwarm)" stroke="#d97e12" stroke-width="1.9"/>
+  <path d="M-26-19v-2q0-7 7-7H5" stroke="#fff8e2" stroke-width="3"/>
+  <path d="M-11-17h12q11 0 11 8 0 7-10 7h-13m0-15v32H2q12 0 12-8 0-9-12-9" stroke="#83410c" stroke-width="6.2"/>
+ </g>
+</g>
+</svg></div>
+ <div class="text">
+ <div class="topic"><b>05</b>高质量数据集建设<span>10 分钟</span></div>
+ <h2 id="title-5"><a href="./diagnostic-dataset/">一次特征排查，<span class="break"></span>怎样做成好样本？<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></a></h2>
+ <p>用静态数据模型、行为模型和规则模型还原诊断，再用八个案例检验样本质量。</p>
+ </div>
+</div>
+<details>
+ <summary aria-label="第五篇章节目录">章节目录<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 9l7 7 7-7"/></svg></summary>
+ <nav class="chapters" aria-label="高质量数据集建设章节">
+  <a href="./diagnostic-dataset/#puzzle"><b aria-hidden="true">01</b><span>把两份报告里的答案遮住</span></a>
+  <a href="./diagnostic-dataset/#objects"><b aria-hidden="true">02</b><span>静态数据模型，先认清比较对象</span></a>
+  <a href="./diagnostic-dataset/#events"><b aria-hidden="true">03</b><span>行为模型，找回专家看过的那份记录</span></a>
+  <a href="./diagnostic-dataset/#rules"><b aria-hidden="true">04</b><span>规则模型，分开记录三类判断</span></a>
+  <a href="./diagnostic-dataset/#grading"><b aria-hidden="true">05</b><span>一条可以独立复核的诊断样本</span></a>
+  <a href="./diagnostic-dataset/#practice"><b aria-hidden="true">06</b><span>用八道题验收这份数据集</span></a>
+ </nav>
+</details>
+</article>
 </main>
-<div class="shelf" id="catalog" tabindex="-1"><div class="wrap"><h2 id="alltitles"><svg class="icon" viewBox="0 0 24 24" stroke="currentColor" stroke-linejoin="round" fill="none" stroke-width="1.7" aria-hidden="true"><path d="M12 6q-5-3-10-2v15q5-1 10 2 5-3 10-2V4q-5-1-10 2zM12 6v15"/></svg>合集目录</h2><nav aria-labelledby="alltitles"><a href="#top" aria-current="page"><span class="caption">第一篇 · 智能问数与 ChatBI<span class="current">正在阅读</span></span><strong>SQL 跑通了，为什么结果还会错？</strong><span class="abstract">同一组曝光和点击，为什么能算出三个点击率？用这道题理解本体和语义层。</span></a><a href="./feature-consistency/"><span class="caption">第二篇 · 广告特征一致性</span><strong>近十分钟的点击，算两次还是三次？</strong><span class="abstract">从一条晚到的点击入手，沿着线上推理和离线训练两条路径核对特征。</span></a><a href="./feature-lifecycle/"><span class="caption">第三篇 · 逆向建模与领域本体</span><strong>问题修好了，旧版特征能下线吗？</strong><span class="abstract">从模型往上追，查清特征怎么算。再从旧版往下查，找出仍在用它的任务。</span></a><a href="./feature-governance/"><span class="caption">第四篇 · 特征一致性项目复盘</span><strong>训推一致了，特征就对了吗？</strong><span class="abstract">训练和预测都只取了 B。切换素材规则，判断该改哪一端，再看看一张 98% 的质量日报。</span></a><a href="./diagnostic-dataset/"><span class="caption">第五篇 · 高质量数据集建设</span><strong>一次特征排查，怎样做成好样本？</strong><span class="abstract">两份一样的异常记录，专家却给了不同的修复建议。逐步补上证据，再用八个案例检验诊断。</span></a></nav></div></div>
-<footer class="wrap foot"><span>Elina 的数据治理集合 · 数据分析</span><a href="#top">回到顶部</a></footer>
-<dialog aria-labelledby="menu-title"><div class="tochead"><span id="menu-title">本篇目录</span><button class="round" aria-label="关闭目录"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5l14 14M5 19 19 5"/></svg></button></div><div class="toc"><a href="#case">同一组数据，三个点击率</a><a href="#chatbi">智能问数和 ChatBI</a><a href="#model">本体与语义层</a><a href="#sql">从一句话到一条查询</a><a href="#test">怎样验证问数更准了</a><a href="#review">复习要点</a></div><div class="tools"><a class="download" href="./chatbi.md" download="智能问数、ChatBI与本体语义层.md"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-4-4 4 4 4-4m-13 5v3a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-3"/></svg>下载 Markdown</a><button class="print"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8V3h12v5M6 17H3V9h18v8h-3M6 14h12v7H6zM17.5 11.5h.1"/></svg>打印或存为 PDF</button></div></dialog>
+<footer class="wrap"><span>Elina 的数据治理集合</span><a href="#top">回到顶部 ↑</a></footer>
 <template id="sun"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1 1m12 12 1 1M5 19l1-1M18 6l1-1"/></svg></template><template id="moon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 13A9 9 0 0 1 11 3a9 9 0 1 0 10 10Z"/></svg></template>
-<script type="text/plain" id="notetext"># SQL 跑通了，为什么结果还会错？
-
-Elina 的数据治理集合 · 数据分析 · 2026 年 12 月 29 日
-
-从智能问数到 ChatBI，用一次广告点击率的计算，看懂本体和语义层如何帮我们把数算对。
-
-## 同一组数据，三个点击率
-
-假设你问分析助手，**“带有‘手游’或‘端游’标签的广告主，昨天在信息流里的整体点击率是多少？”**
-
-下面是虚构数据。每行对应一家广告主昨天在信息流里的全部有效曝光和点击。标签描述广告主，一家可以有多个标签。
-
-| 广告主 | 行业标签 | 曝光 | 点击 | 点击率 |
-|:---|:---|---:|---:|---:|
-| A | 手游、端游 | 100 | 10 | 10% |
-| B | 手游 | 900 | 18 | 2% |
-
-先试着算一遍。下面三个结果，都可以由成功执行的 SQL 得出。哪一个回答了原问题？
-
-### 6% · 每家广告主权重相同
-
-(10% + 2%) ÷ 2 = 6%。如果问题是“每家广告主的点击率平均是多少”，这个答案成立。但 B 的曝光量是 A 的 9 倍。算全部曝光的点击率时，每次曝光都应该占同样的权重。
-
-### 3.45% · 同一份数据算了两次
-
-假设标签表每个标签占一行。直接把它和效果表关联，A 会匹配两行，B 匹配一行。此时总点击变成 10 + 10 + 18，总曝光变成 100 + 100 + 900。即使公式写对了，38 ÷ 1,100 也会得到约 3.45%。
-
-### 2.8% · 每次曝光只计一次
-
-只检查广告主是否至少有一个标签符合条件。A 和 B 各入选一次，汇总得到 28 次点击、1,000 次曝光。整体点击率（CTR）为 28 ÷ 1,000 = **2.8%**。
-
-> 看到一个百分比，我会先问两个问题。分母里的一个单位代表什么？同一个单位有没有被重复计算？
-
-## 智能问数和 ChatBI 有什么区别？
-
-报表适合反复查看固定指标，自助式商业智能（BI）让人可以拖选维度、调整筛选条件。遇到临时问题，比如“只看同时投放两个渠道的广告主呢？”，用户还得知道去哪里找数据、怎样把它们拼起来。这正是自然语言问数想降低的门槛。
-
-**智能问数**侧重一种能力。人用日常语言提问，系统把问题转成可计算的查询，再返回数字或图表。自然语言查询常写作 NLQ，把问题翻译成 SQL（Text-to-SQL）是实现方式之一。
-
-**ChatBI** 通常指对话式商业智能。接着前面的问题，再问“和上周同一天比呢？”，系统应沿用广告主范围、信息流场景和点击率口径，只改变比较日期。这两个称呼在产品中常有重叠，单看名称无法判断它能否直接查库。
-
-早在 2013 年，[微软就展示了 Power BI Q&A](https://blogs.microsoft.com/blog/2013/09/25/create-stunning-interactive-charts-and-graphs-instantly-with-the-updated-preview-version-of-power-bi/)，用户可以用日常语言提问并得到图表。如今的产品还会结合大模型来澄清歧义、承接追问和解读结果。[阿里云 Quick BI](https://help.aliyun.com/zh/quick-bi/user-guide/user-guide-for-smart-q-a/) 和[腾讯云 ChatBI](https://developer.cloud.tencent.com/article/2550745) 都给出了这样的例子。
-
-## 本体与语义层各补了什么？
-
-只看表名和字段名，大模型很难判断“游戏”指广告主所属的行业，还是广告实际展示的频道。这两种解释会选中不同的数据。要把问题问准，先要让系统知道业务里有哪些对象、它们怎样关联，以及指标怎样计算。
-
-| 需要说明的事 | 在这个例子里的定义 |
-|:---|:---|
-| 对象与关系 | 广告主可以有多个行业标签。广告位属于某个流量场景。 |
-| 数据粒度 | 效果表每行对应一天、一个广告主、一个场景。标签表每行对应一对广告主和标签。 |
-| 指标口径 | 整体 CTR 用有效点击总数除以有效曝光总数。分母为零时显示“无有效曝光”。 |
-| 数据映射 | 把业务中的“昨天”“信息流”和“有效点击”分别对应到业务日期、场景和计数字段。 |
-
-**本体**（Ontology）描述业务概念、属性、关系和约束。它让系统知道，一个广告主可以同时满足两个标签，标签数不能当成广告主数。
-
-**语义层**（Semantic Layer）把业务术语、指标、维度和关联规则映射到能查询的数据上。它可以把“整体点击率”固定成先汇总再相除的计算规则，避免每次临时选择公式。
-
-两者可以由同一套模型表达。“增加本体语义层”可以从整理这些定义开始，无须先搭建图数据库。[微软 Fabric 的本体说明](https://learn.microsoft.com/zh-cn/fabric/iq/ontology/overview)和 [Snowflake 的语义模型说明](https://docs.snowflake.com/en/user-guide/snowflake-cortex/cortex-analyst)展示了两种具体做法。
-
-### 业务文档、知识图谱和指标平台怎么配合？
-
-检索增强生成（RAG）能找出解释“游戏行业”的业务文档。知识图谱可以记录“A 有手游和端游两个标签”这样的具体关系。指标平台可以提供统一的 CTR 公式。即使三者都已经具备，生成查询时仍要决定标签只用于筛选，还是要把结果按标签分别展示。这一步会影响同一条记录被统计几次。
-
-## 从一句话到一条查询
-
-假设昨天是 2026 年 12 月 28 日，标签在统计期内没有变化。可以先让助手复述它理解的口径，再调用指标服务或生成 SQL。
-
-> 我会筛选至少带有一个指定标签的广告主，统计他们昨天在信息流里的全部有效点击和曝光。每条效果记录只统计一次，最后计算整体点击率。
-
-下面的示例用 EXISTS 检查标签是否存在。内层查询即使命中两个标签，外层同一条效果记录也只会保留一次。
-
-```sql
-SELECT
-  SUM(f.clicks) AS total_clicks,
-  SUM(f.impressions) AS total_impressions,
-  100.0 * SUM(f.clicks)
-    / NULLIF(SUM(f.impressions), 0) AS ctr_pct
-FROM daily_effect AS f
-WHERE f.biz_date = '2026-12-28'
-  AND f.scene = '信息流'
-  AND EXISTS (
-    SELECT 1
-    FROM advertiser_tag AS t
-    WHERE t.advertiser_id = f.advertiser_id
-      AND t.tag IN ('手游', '端游')
-  )
-```
-
-这条查询返回 28、1,000 和 2.8，最后一列的单位是百分比。分母为零时返回空值，展示时应区分“没有曝光”和“有曝光但没人点击”。
-
-如果同一家广告主还投放了非游戏广告，原问题仍会把这些广告算进去。若想看游戏广告本身，就需要广告级的分类和效果数据。**把标签挂在哪个对象上，会直接改变答案。**
-
-## 怎样验证问数更准了？
-
-把经人工核对的业务问题、口径和期望结果保存成一组测试题。接入语义层前后使用同一份数据、同一批问题，分别记录查询成功率和业务答案正确率。下面四道题就能检验常见错误。
-
-| 测试题 | 应有的表现 |
-|:---|:---|
-| 把“手游或端游”改成“手游且端游” | 只选中 A，点击率为 10%。 |
-| 给 B 再加一个端游标签，原题结果变吗？ | 入选对象不变，仍为 28 次点击、1,000 次曝光、2.8%。 |
-| 只问“游戏的点击率”时怎么办？ | 如果上下文不够，先确认是广告主行业、广告内容还是展示频道。 |
-| 已知昨天的整体点击率，能解释为什么下降吗？ | 先补齐比较期和分组数据。拆解能定位变化集中在哪里，因果判断还需要额外证据。 |
-
-第二道题很容易漏判。给 B 加上标签后，直接关联会把两家的数据都翻倍，56 ÷ 2,000 恰好也是 2.8%。**只核对最终百分比，错误的查询也可能通过测试。** 所以我会把分子、分母和入选对象一起保存，作为下一次复查的依据。
-
-## 复习时记住这几件事
-
-- **问的是谁？** 本体明确对象、属性和关系，先分清广告主、广告和广告位。
-- **每一行代表什么？** 对照两张表的粒度，看一次关联会不会把同一条记录复制多份。
-- **按什么规则算？** 语义层保存指标口径和数据映射，查询程序负责落实这些约束。
-- **怎样证明算对了？** 对照原始计数，改变条件做反例测试。遇到两种都说得通的解释，先追问。
-</script><script>const $=s=>document.querySelector(s),all=s=>Array.from(document.querySelectorAll(s));
+<script>const $=s=>document.querySelector(s),all=s=>Array.from(document.querySelectorAll(s));
 const html=document.documentElement,theme=$('#theme');
 const setMode=dark=>{
  html.dataset.theme=dark?'dark':'light';
@@ -476,34 +504,19 @@ const setMode=dark=>{
 };
 setMode(html.dataset.theme==='dark');
 theme.onclick=()=>{setMode(html.dataset.theme!=='dark');try{localStorage.setItem('notes-theme',html.dataset.theme)}catch{}};
-const menu=$('dialog');
-$('#directory').onclick=()=>menu.showModal();
-menu.onclick=e=>{if(e.target.closest('a,button')||e.target===menu)menu.close()};
-const links=all('.toc a'),heads=all('section'),meter=$('#meter');
-function progress(){
- const range=Math.max(1,html.scrollHeight-innerHeight);
- meter.style.width=(Math.min(scrollY/range,1)*100)+'%';
- let mark=heads.filter(s=>s.getBoundingClientRect().top<145).pop()||heads[0];
- if(scrollY>=range-2)mark=heads[heads.length-1];
- links.forEach(a=>{if(a.hash==='#'+mark.id)a.setAttribute('aria-current','true');else a.removeAttribute('aria-current')});
+
+const groups = all('.entry details');
+const expand = $('#expand');
+function updateLabel() {
+ expand.querySelector('span').textContent = groups.every(d => d.open) ? '收起全部章节' : '展开全部章节';
 }
-addEventListener('scroll',progress,{passive:true});addEventListener('resize',progress);progress();
-const buttons=all('.choices button'),results=all('.outcome');
-function change(n){buttons.forEach((b,i)=>{b.setAttribute('aria-pressed',String(n===i));results[i].hidden=n!==i});progress()}
-buttons.forEach((b,i)=>b.onclick=()=>change(i));
-$('.choices').hidden=false;change(0);
-$('#copy').onclick=async function(){
- const button=this.querySelector('span'),node=$('pre code');
- try{await navigator.clipboard.writeText(node.textContent);button.textContent='已复制'}catch{
- const range=document.createRange();range.selectNodeContents(node);const selection=getSelection();selection.removeAllRanges();selection.addRange(range);
- try{if(!document.execCommand('copy'))throw Error();button.textContent='已复制';selection.removeAllRanges()}catch{button.textContent='已选中，可手动复制'}}
- setTimeout(()=>button.textContent='复制 SQL',2500);
+expand.onclick = () => {
+ const open = !groups.every(d => d.open);
+ groups.forEach(d => { d.open = open });
+ updateLabel();
 };
-all('.download').forEach(a=>a.onclick=e=>{
- const md=$('#notetext').textContent;
- const href=URL.createObjectURL(new Blob([md],{type:'text/markdown;charset=utf-8'}));
- a.href=href;setTimeout(()=>URL.revokeObjectURL(href),2500)
-});
-all('.print').forEach(b=>b.onclick=()=>{menu.close();window.print()});
+groups.forEach(d => d.addEventListener('toggle', updateLabel));
+addEventListener('pageshow',updateLabel);
 </script>
-</body></html>
+</body>
+</html>

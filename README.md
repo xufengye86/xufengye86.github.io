@@ -1,5 +1,7 @@
 # Elina 的数据治理集合
 
+[首页目录](https://xufengye86.github.io/) · 5 篇文章 · 30 个章节
+
 用可以复算的小案例，记录数据分析和人工智能里的关键问题。案例均为教学构造。
 
 ## 第五篇 · 高质量数据集建设
@@ -28,6 +30,6 @@
 
 ## 第一篇 · 智能问数与 ChatBI
 
-**[SQL 跑通了，为什么结果还会错？](https://xufengye86.github.io/)** · [Markdown](./chatbi.md)
+**[SQL 跑通了，为什么结果还会错？](https://xufengye86.github.io/chatbi/)** · [Markdown](./chatbi.md)
 
 从智能问数到 ChatBI，通过广告点击率的三种算法，了解本体、语义层和多表关联。
