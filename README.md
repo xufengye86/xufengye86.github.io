@@ -2,6 +2,12 @@
 
 用可以复算的小案例，记录数据分析和人工智能里的关键问题。案例均为教学构造。
 
+## 第五篇 · 高质量数据集建设
+
+**[一次特征排查，怎样做成好样本？](https://xufengye86.github.io/diagnostic-dataset/)** · [Markdown](./diagnostic-dataset/diagnostic-dataset.md)
+
+两份一样的异常记录，专家却给了不同的修复建议。逐步补上证据，再用八个案例检验诊断。
+
 ## 第四篇 · 特征一致性项目复盘
 
 **[训推一致了，特征就对了吗？](https://xufengye86.github.io/feature-governance/)** · [Markdown](./feature-governance/feature-governance.md)
