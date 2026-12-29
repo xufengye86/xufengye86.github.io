@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>SQL 跑通了，为什么结果还会错？｜智能问数、ChatBI 与本体语义层 · Elina 的学习笔记</title>
+<title>SQL 跑通了，为什么结果还会错？｜智能问数、ChatBI 与本体语义层 · Elina 的数据治理集合</title>
 <meta name="description" content="从智能问数到 ChatBI，用一次广告点击率的计算，看懂本体和语义层如何帮我们把数算对。">
 <meta name="author" content="Elina">
 <meta property="og:title" content="SQL 跑通了，为什么结果还会错？">
@@ -78,7 +78,7 @@ body:has(dialog[open]){overflow:hidden}.visually{position:absolute;width:1px;hei
 </head>
 <body id="top">
 <header><div class="wrap">
-<a href="#top" class="brand"><svg viewBox="0 0 40 40" fill="none" aria-hidden="true"><path d="M3 9 17 14v21L3 30Z" fill="currentColor"/><path d="M37 9 23 14v21l14-5Z" fill="currentColor"/><path d="M20 29V11L9 6v4" stroke="currentColor" stroke-width="2.1" stroke-linejoin="round"/><path d="M20 11 32 4v5" stroke="currentColor" stroke-width="2.1" stroke-linejoin="round"/></svg>Elina 的学习笔记</a>
+<a href="#top" class="brand"><svg viewBox="0 0 40 40" fill="none" aria-hidden="true"><path d="M3 9 17 14v21L3 30Z" fill="currentColor"/><path d="M37 9 23 14v21l14-5Z" fill="currentColor"/><path d="M20 29V11L9 6v4" stroke="currentColor" stroke-width="2.1" stroke-linejoin="round"/><path d="M20 11 32 4v5" stroke="currentColor" stroke-width="2.1" stroke-linejoin="round"/></svg>Elina 的数据治理集合</a>
 <nav aria-label="阅读工具"><button id="directory" aria-haspopup="dialog"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5h13M8 12h13M8 19h13M3 5h.7M3 12h.7M3 19h.7"/></svg><span><span class="long">文章</span>目录</span></button><div class="divider"></div>
 <button class="round" id="theme" aria-label="切换至深色"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 13A9 9 0 0 1 11 3a9 9 0 1 0 10 10Z"/></svg></button></nav>
 </div><div id="meter"></div></header>
@@ -240,12 +240,12 @@ body:has(dialog[open]){overflow:hidden}.visually{position:absolute;width:1px;hei
 </ul>
 </section></article>
 </main>
-<footer class="wrap foot"><span>Elina 的学习笔记 · 数据分析</span><a href="#top">回到顶部</a></footer>
+<footer class="wrap foot"><span>Elina 的数据治理集合 · 数据分析</span><a href="#top">回到顶部</a></footer>
 <dialog aria-labelledby="menu-title"><div class="tochead"><span id="menu-title">文章目录</span><button class="round" aria-label="关闭目录"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5l14 14M5 19 19 5"/></svg></button></div><div class="toc"><a href="#case">同一组数据，三个点击率</a><a href="#chatbi">智能问数和 ChatBI</a><a href="#model">本体与语义层</a><a href="#sql">从一句话到一条查询</a><a href="#test">怎样验证问数更准了</a><a href="#review">复习要点</a></div><div class="tools"><a class="download" href="./chatbi.md" download="智能问数、ChatBI与本体语义层.md"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-4-4 4 4 4-4m-13 5v3a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-3"/></svg>下载 Markdown</a><button class="print"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8V3h12v5M6 17H3V9h18v8h-3M6 14h12v7H6zM17.5 11.5h.1"/></svg>打印或存为 PDF</button></div></dialog>
 <template id="sun"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1 1m12 12 1 1M5 19l1-1M18 6l1-1"/></svg></template><template id="moon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 13A9 9 0 0 1 11 3a9 9 0 1 0 10 10Z"/></svg></template>
 <script type="text/plain" id="notetext"># SQL 跑通了，为什么结果还会错？
 
-Elina 的学习笔记 · 数据分析 · 2026 年 12 月 29 日
+Elina 的数据治理集合 · 数据分析 · 2026 年 12 月 29 日
 
 从智能问数到 ChatBI，用一次广告点击率的计算，看懂本体和语义层如何帮我们把数算对。
 
