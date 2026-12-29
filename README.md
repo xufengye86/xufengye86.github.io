@@ -2,6 +2,12 @@
 
 用可以复算的小案例，记录数据分析和人工智能里的关键问题。案例均为教学构造。
 
+## 第三篇 · 逆向建模与领域本体
+
+**[问题修好了，旧版特征能下线吗？](https://xufengye86.github.io/feature-lifecycle/)** · [Markdown](./feature-lifecycle/feature-lifecycle.md)
+
+沿着一次广告特征一致性排查，区分取值、异常和特征资产的生命周期。改变三项证据，试着判断旧版能否停产。
+
 ## 第二篇 · 广告特征一致性
 
 **[近十分钟的点击，算两次还是三次？](https://xufengye86.github.io/feature-consistency/)** · [Markdown](./feature-consistency/feature-consistency.md)

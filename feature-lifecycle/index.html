@@ -1,0 +1,593 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>问题修好了，旧版特征能下线吗？｜逆向建模与广告特征全生命周期领域本体 · Elina 的数据治理集合</title>
+<meta name="description" content="模型 A 的训练和预测输入已经对上了。沿着旧版特征往下查，还有一个从未告警的模型 B。它也迁走了吗？">
+<meta name="author" content="Elina">
+<meta property="og:title" content="问题修好了，旧版特征能下线吗？">
+<meta property="og:description" content="模型 A 的训练和预测输入已经对上了。沿着旧版特征往下查，还有一个从未告警的模型 B。它也迁走了吗？">
+<meta property="og:type" content="article">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40' fill='none' aria-hidden='true'><path d='M3 9 17 14v21L3 30Z' fill='royalblue'/><path d='M37 9 23 14v21l14-5Z' fill='royalblue'/><path d='M20 29V11L9 6v4' stroke='royalblue' stroke-width='2.1' stroke-linejoin='round'/><path d='M20 11 32 4v5' stroke='royalblue' stroke-width='2.1' stroke-linejoin='round'/></svg>">
+<script>try{document.documentElement.dataset.theme=localStorage.getItem('notes-theme')||'light'}catch{}</script>
+<style>:root{--paper:#fff;--ink:#172744;--body:#2b3b54;--hint:#5b6b81;--line:#dce5ef;--blue:#2358d6;--soft:#f1f6ff;--faint:#f6f8fc;--rule:#e5edfa;--bar:#fffefa;--grid:#9ab6e7;--code:#eef3f9;--cover:#f4f8ff;color-scheme:light}
+[data-theme=dark]{--paper:#111b2b;--ink:#f0f5ff;--body:#d3dfed;--hint:#a8bbd4;--line:#344762;--blue:#94bcff;--soft:#1b3050;--faint:#172639;--rule:#293b54;--grid:#5176ae;--code:#1d314b;--cover:#14243f;color-scheme:dark}
+*{box-sizing:border-box}
+html{scroll-padding-top:95px;scroll-behavior:smooth}
+body{margin:0;color:var(--body);background:var(--paper);font:1rem/1.9 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;-webkit-font-smoothing:antialiased}
+button,a{font:inherit;touch-action:manipulation;color:inherit}button{cursor:pointer;display:inline-flex;justify-content:center;align-items:center;gap:8px;padding:0;border:none;background:none}a{text-decoration:none}a:focus-visible,button:focus-visible{outline:3px solid var(--blue);outline-offset:4px}
+.wrap{width:min(1104px,89%);margin:auto}
+header{position:sticky;z-index:10;top:0;background:var(--paper);border-bottom:1px solid var(--line)}
+header .wrap,nav,.brand,.meta,.meta span,.tools,.tools a,.foot,.bar,.icontext{display:flex;align-items:center}
+header .wrap,.foot,.bar{justify-content:space-between}header .wrap{height:70px}
+.brand{gap:11px;color:var(--ink);font-size:1.17rem;font-weight:700;letter-spacing:.025em}
+.brand svg{width:37px;height:39px;color:var(--blue)}
+nav{gap:26px;font-size:.94rem}nav button{height:42px;color:var(--ink)}nav button:hover,.tools a:hover,.tools button:hover,footer a:hover{color:var(--blue)}
+.icon{width:19px;height:19px;flex-shrink:0}.round{width:38px;border-radius:50%}.round:hover{background:var(--soft)}
+.divider{height:17px;border-left:1px solid var(--line);margin:0 -9px 0 -5px}
+#meter{bottom:-1px;left:0;position:absolute;height:2px;background:var(--blue);width:0}
+.hero{position:relative;overflow:hidden;background:var(--cover);border-bottom:1px solid var(--rule)}
+.hero .wrap{display:grid;grid-template-columns:1.35fr 1fr;align-items:center;position:relative;min-height:400px;padding:44px 0 46px}
+.kicker{display:flex;align-items:center;gap:13px;color:var(--blue);font-size:.9rem;font-weight:600;letter-spacing:.05em}
+.kicker:before{content:"";width:27px;border-top:3px solid currentColor}.kicker i{width:3px;height:3px;border-radius:6px;background:var(--blue)}
+h1,h2,h3,strong{color:var(--ink);font-weight:700}h1{line-height:1.23;margin:16px 0 18px;font-size:clamp(2.45rem,4vw,3.32rem);letter-spacing:-.025em}h1 span{font-family:Arial,sans-serif;letter-spacing:-.045em}
+.intro{max-width:30em;margin:0;font-size:1.08rem;color:var(--body);line-height:1.82;letter-spacing:.008em}
+.meta{font-size:.88rem;gap:23px;color:var(--hint);margin-top:22px;font-variant-numeric:tabular-nums}
+.meta span{gap:7px}.meta svg{width:16px;height:16px}
+.art{position:relative;display:grid;place-items:center;margin-left:4%}.art:before{content:"";position:absolute;inset:-15% -25%;background:radial-gradient(var(--grid) .88px,transparent 1px) 0 0/17px 17px;mask-image:radial-gradient(ellipse,#000 8%,transparent 70%);opacity:.66}.art svg{position:relative;width:100%;max-width:439px}
+main.wrap{display:grid;grid-template-columns:230px minmax(0,756px);gap:clamp(40px,6vw,87px);padding-top:54px;padding-bottom:70px}
+aside{align-self:start;position:sticky;top:112px}
+.tochead{display:flex;align-items:center;gap:9px;font-weight:650;font-size:1rem;color:var(--ink);margin-bottom:16px}
+.toc a{display:block;color:var(--hint);padding:8px 0 8px 18px;border-left:2px solid var(--line);font-size:.92rem;line-height:1.6}
+.toc a:hover,.toc a[aria-current=true]{color:var(--blue);background:linear-gradient(90deg,var(--soft),transparent);border-color:var(--blue)}
+.toc a[aria-current=true]{font-weight:600}
+.tools{border-top:1px solid var(--line);margin:24px 0 0;padding-top:19px;display:grid;justify-items:start;gap:11px;font-size:.91rem;color:var(--hint)}
+.tools a,.tools button{gap:9px}.tools svg{width:17px}
+article{min-width:0;font-size:1.075rem;letter-spacing:.009em}article h2{font-size:1.62rem;letter-spacing:-.015em;line-height:1.5;margin:0 0 19px}article p{margin:0 0 18px}
+article h3{font-size:1.1rem;margin:22px 0 6px}
+article section + section{margin-top:43px;padding-top:39px;border-top:1px solid var(--line)}
+article a{color:var(--blue);text-decoration:underline;text-decoration-color:color-mix(in srgb,var(--blue),transparent 60%);text-underline-offset:4px}
+article a:hover{text-decoration-color:currentColor}ul{padding-left:1.28em}li{margin-bottom:12px}li::marker{color:var(--blue)}
+table{width:100%;overflow:hidden;border-collapse:separate;border-spacing:0;border:1px solid var(--line);border-radius:11px;font-size:.973rem;line-height:1.73;margin:22px 0;font-variant-numeric:tabular-nums}
+th,td{padding:12px 17px;vertical-align:top}th{background:var(--soft);color:var(--ink);font-weight:620}td{border-top:1px solid var(--line)}
+#model td:first-child{width:25%;color:var(--ink);font-weight:600}#test td:first-child{width:42%}#case td:first-child{font-weight:650}
+blockquote{margin:25px 0 0;border-left:3px solid var(--blue);padding:11px 18px;background:var(--soft);color:var(--ink);font-size:1.01rem}
+blockquote p{margin:0}blockquote+p{margin-top:20px}
+.calc{margin:16px 0 26px;border:1px solid var(--line);border-radius:13px;overflow:hidden}
+.calc .choices{display:grid;grid-template-columns:repeat(3,1fr);border-bottom:1px solid var(--line);background:var(--faint)}
+.choices button{font-size:1.25rem;font-weight:650;padding:9px 2px;color:var(--hint);font-variant-numeric:tabular-nums}
+.choices button:focus-visible{outline-offset:-4px}.choices button+button{border-left:1px solid var(--line)}
+.choices button:hover{background:var(--soft);color:var(--blue)}
+.choices button[aria-pressed=true]{color:white;background:#285de4}
+.outcome{padding:20px 24px 22px}.outcome h3{margin-top:0}.outcome p{margin:0;font-size:1rem}
+.bar{background:#213753;padding:8px 20px;color:#d1defc;font: .86rem/1.7 ui-monospace,monospace}.bar button{font: .88rem/1.7 sans-serif;padding:4px 0}.bar button:hover{text-decoration:underline}.bar .icon{width:16px}
+.sql{overflow:hidden;margin:22px 0;border-radius:11px}pre{overflow:auto;background:#15283f;color:#eef4ff;margin:0;padding:20px;font: .91rem/1.83 ui-monospace,SFMono-Regular,Consolas,monospace;letter-spacing:0}code{font:inherit}.kw{color:#8cc9ff}.str{color:#ffce8b}
+.foot{border-top:1px solid var(--line);font-size:.92rem;padding:24px 0 42px;color:var(--hint)}.foot a{color:var(--blue)}
+dialog{background:var(--paper);color:var(--body);border:1px solid var(--line);border-radius:16px;box-shadow:0 15px 80px #08244426;width:min(92vw,400px);padding:24px}dialog::backdrop{background:#071f4180}dialog .tochead{justify-content:space-between;margin:0 0 12px;font-size:1.12rem}
+body:has(dialog[open]){overflow:hidden}.visually{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+[hidden]{display:none!important}
+@media(max-width:1000px){.hero .wrap{grid-template-columns:1.25fr 1fr;min-height:0}.hero h1{font-size:clamp(2rem,4.3vw,2.65rem)}.intro{font-size:1rem}.art{margin-left:0}main.wrap{grid-template-columns:195px minmax(0,1fr);gap:35px}.toc a{font-size:.875rem;padding-left:12px}article{font-size:1.025rem}td,th{padding:11px 12px}}
+@media(max-width:820px){aside{display:none}main.wrap{display:block;padding-top:36px;max-width:700px}header .wrap{height:62px}nav{gap:19px}.brand{font-size:1.05rem;gap:8px}.brand svg{width:31px}.hero .wrap{padding:40px 0}.hero h1{font-size:clamp(1.9rem,4.6vw,2.5rem)}.meta{margin-top:16px;gap:16px;font-size:.82rem}.intro{font-size:1rem}article h2{font-size:1.38rem}.divider{display:none}html{scroll-padding-top:77px}}
+@media(max-width:650px){.wrap{width:89%}.hero .wrap{display:block;padding:31px 0 27px}.hero h1{font-size:clamp(1.83rem,7.85vw,2.48rem);margin:13px 0;line-height:1.3}.art{width:min(73vw,278px);margin:13px auto -8px}.meta{margin-top:15px}.kicker{font-size:.83rem}.intro{font-size:.97rem;line-height:1.8}.brand{font-size:1rem}nav{gap:13px;font-size:.9rem}nav .long{display:none}.round{width:26px}main.wrap{padding:30px 0}article h2{font-size:1.32rem;margin-bottom:14px}article{font-size:1rem}article section+section{margin-top:31px;padding-top:30px}th,td{padding:10px 9px}table{border-radius:8px;font-size:.9rem}#case table{font-size:clamp(.78rem,3.4vw,.93rem);letter-spacing:0}#case td,#case th{padding:10px 5px}#case td:nth-child(2){max-width:6.5em}#model td:first-child{width:27%}.outcome{padding:15px}.outcome h3{font-size:1rem}.choices button{font-size:1.08rem}blockquote{font-size:.98rem}pre{font-size:.82rem;padding:14px}.foot{font-size:.83rem}}
+@media(max-width:365px){.brand{gap:4px;font-size:.94rem}.brand svg{width:25px}nav{gap:10px}#case td,#case th{padding:8px 3px}.foot{flex-wrap:wrap;gap:16px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+@media print{header,aside,dialog,.art,.choices,.bar,footer{display:none!important}.wrap,.hero .wrap,main.wrap{display:block;min-height:0;width:auto;padding:0}.hero{background:transparent;border:0}article h2,h1{break-after:avoid}pre{white-space:pre-wrap;overflow-wrap:anywhere}body,html,body *{color:#121f31!important;background:white!important}article{font-size:11pt}.hero h1{font-size:22pt}.outcome[hidden]{display:block!important}.outcome{padding:8px}section+section{margin-top:10px!important;padding-top:15px!important}.outcome,tr,blockquote{break-inside:avoid}table{font-size:10pt}}
+.series{display:flex;align-items:stretch;gap:35px;font-size:.94rem;min-height:53px}
+.series a{display:flex;align-items:center;gap:10px;padding:10px 1px;border-bottom:3px solid transparent;line-height:1.55;color:var(--hint)}
+.series a[aria-current=page],.series a:hover{color:var(--blue);border-color:var(--blue)}
+.series a[aria-current=page]{font-weight:650}
+.series b{font-weight:500;font-size:.8rem}
+.hero{border-top:1px solid var(--rule)}
+nav.series span{white-space:nowrap}
+.lab{border:1px solid var(--line);border-radius:14px;background:var(--paper);padding:22px 25px;margin:22px 0 26px;font-size:.97rem;font-variant-numeric:tabular-nums}
+.labhead,.compare{display:flex;align-items:center;justify-content:space-between;gap:8px}.labhead{color:var(--ink);font-size:1.02rem;font-weight:650}.labhead button{font-weight:500;font-size:.9rem}
+.reset{color:var(--blue);text-decoration:underline;text-underline-offset:4px;padding:4px}
+.timecontrol{display:grid;position:relative;padding:12px 0 17px;gap:3px}
+#now{font-weight:680;color:var(--blue);text-align:center;font-size:1.55rem;letter-spacing:.025em;line-height:1.45}
+#moment{accent-color:#295eee;cursor:pointer;width:100%;height:30px;margin:0;outline-offset:4px}
+.ticks{display:flex;color:var(--hint);justify-content:space-between;line-height:1.4;font-size:.84rem}
+.ticks span:nth-child(2){color:var(--blue);font-weight:650}
+.figures{display:grid;grid-template-columns:1fr 1fr;background:var(--soft);padding:17px 2px;border-radius:9px}
+.figures>div{display:grid;text-align:center}.figures>div+div{border-left:1px solid var(--line)}
+.figures span{font-size:.93rem;color:var(--body)}
+.figures strong{font-size:1.45rem;line-height:1.6;color:var(--blue)}.figures small{font-size:.88rem;color:var(--hint)}
+.lab p{margin:14px 0 0;font-size:.96rem;line-height:1.75}
+.compare{border:1px solid var(--line);border-radius:8px;padding:3px;background:var(--faint);gap:3px}
+.compare button{color:var(--hint);border-radius:6px;padding:4px 13px}.compare button[aria-pressed=true]{color:white;background:#255ce2}
+.matrix{display:grid;grid-template-columns:3em repeat(var(--n),minmax(0,1fr));gap:7px;margin-top:12px}
+.matrix span{padding:7px 2px;text-align:center;line-height:1.6;border-radius:6px;font-weight:620;align-content:center}
+.matrix .colname,.matrix .rowname{color:var(--hint);font-size:.9rem;font-weight:500}
+.matrix .match{color:var(--blue);background:var(--soft);border:1px solid var(--blue)}
+.matrix .different{background:#fff4dd;color:#894208;border:1px solid #f1d49b}
+[data-theme=dark] .matrix .different{background:#492f1d;color:#ffd794;border-color:#8c6037}
+.matrix .empty{font-size:.88rem;font-weight:400;background:var(--faint);color:var(--hint);border:1px dashed var(--line)}
+#time table{white-space:nowrap}
+#time td:nth-child(1){color:var(--blue);font-weight:650}
+#time tr:last-child td{background:var(--faint);font-weight:600}
+#time td:nth-child(2),#time td:nth-child(3){font-family:ui-monospace,SFMono-Regular,Consolas,monospace}
+#features td:first-child,#pair td:first-child,#reconcile td:first-child{width:24%;font-weight:600;color:var(--ink)}
+#evidence th:first-child{width:26%}
+table{line-height:1.62}
+@media(max-width:820px){.series{gap:24px;min-height:44px;font-size:.91rem}.series a{gap:7px}}
+@media(max-width:650px){
+ .lab{padding:16px 14px}.series{gap:24px;justify-content:space-between;font-size:.89rem}.series b{display:none}
+ .series a{padding:11px 1px 9px}.labhead{font-size:.96rem}
+ .compare button{padding:5px 10px;font-size:.87rem}.figures span{font-size:.83rem}.figures strong{font-size:1.25rem}
+ .matrix{font-size:.92rem;gap:5px;grid-template-columns:2.4em repeat(var(--n),minmax(0,1fr))}
+ .matrix .colname,.matrix .rowname,.matrix .empty{font-size:.83rem}
+ .lab p{font-size:.94rem}.labhead{flex-wrap:wrap}
+ #time table{font-size:.86rem}#time th,#time td{padding:11px 6px}
+ #features th,#features td,#evidence th,#evidence td,#reconcile th,#reconcile td{padding:11px 8px}
+ #features td:first-child,#reconcile td:first-child{width:22%}#evidence th:first-child{width:27%}
+ #evidence table{table-layout:fixed}
+ .series .part{display:none}
+ .art svg{max-width:256px}
+}
+@media(max-width:390px){.series{gap:6px}.series a{font-size:.84rem}.lab{padding:14px 11px}
+ #time table{font-size:.795rem}#time th,#time td{padding:10px 4px}
+ .figures span{font-size:.8rem}.compare button{padding:5px 8px}
+ .labhead strong{font-size:.9rem}.matrix span{font-size:.87rem}
+}
+@media(max-width:354px){nav:not(.series) button#directory span{display:none}.series a{font-size:.81rem}}
+@media print{.series,.related,.lab{display:none!important}#time table{white-space:normal}}
+.series .indexlink{font-weight:650;color:var(--ink);gap:8px;flex-shrink:0;position:relative;margin-right:14px}
+.series .indexlink:after{content:"";height:19px;position:absolute;right:-25px;border-right:1px solid var(--line)}
+.series .indexlink svg,.shelf h2 svg{color:var(--blue)}
+.shelf{background:var(--faint);border-top:1px solid var(--line);padding:37px 0 40px;outline:none}
+.shelf h2{display:flex;align-items:center;gap:11px;font-size:1.33rem;line-height:1.55;margin:0 0 21px}
+.shelf h2 svg{width:24px;height:24px}
+.shelf nav{display:grid;grid-template-columns:1fr 1fr;gap:28px;align-items:stretch}
+.shelf a{padding:20px 25px 22px;border-radius:12px;background:var(--paper);border:1px solid var(--line);display:flex;flex-direction:column;gap:7px;align-items:flex-start}
+.shelf a:hover,.shelf a:focus-visible{border-color:var(--blue)}
+.shelf a:hover strong,.shelf a:focus-visible strong{color:var(--blue)}
+.caption{display:flex;align-items:center;color:var(--blue);font-weight:550;font-size:.92rem;width:100%;justify-content:space-between;line-height:1.6}
+.current{font-weight:500;color:var(--hint);font-size:.82rem}
+.shelf a strong{font-size:1.17rem;line-height:1.6}.abstract{font-size:.95rem;line-height:1.75;color:var(--body)}
+@media(max-width:820px){.series .indexlink:after{right:-18px}.shelf nav{grid-template-columns:1fr;gap:14px}.shelf{padding:27px 0 32px}.shelf h2{font-size:1.23rem;margin:0 0 14px}.shelf a{padding:16px 18px;gap:6px}.shelf a strong{font-size:1.08rem}}
+@media(max-width:650px){.series{justify-content:flex-start;gap:clamp(14px,4vw,22px)}.series .indexlink{gap:6px;margin-right:6px}.series .indexlink:after{right:-12px}.series a{gap:4px}.series .indexlink svg{width:16px}.caption{font-size:.86rem}.current{font-size:.79rem}}
+@media(max-width:423px){.series .extra{display:none}.series{justify-content:space-between}.series .indexlink:after{display:none}.series .indexlink{margin:0}.shelf a{padding:15px 14px}.abstract{font-size:.91rem}}
+@media(max-width:359px){.series{gap:8px}.series .indexlink svg{display:none}}
+@media print{.shelf{display:none!important}}
+
+@media(min-width:821px){
+ .shelf nav{grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+ .shelf a{padding:19px 18px}.caption{font-size:.86rem;gap:7px;flex-wrap:wrap}
+ .shelf a strong{font-size:clamp(1rem,1.42vw,1.13rem)}
+ .current{font-size:.77rem}
+}
+@media(max-width:960px){.series{gap:26px}.series .indexlink:after{right:-20px}.series b{display:none}}
+@media(max-width:720px){
+ .series{gap:14px;justify-content:space-between}
+ .series .extra,.series .indexlink:after{display:none}
+ .series .indexlink{margin:0}
+}
+@media(max-width:460px){.series{gap:4px;font-size:.85rem}.series a{letter-spacing:0}.caption{flex-wrap:wrap;gap:4px}}
+@media(max-width:379px){.series .indexlink svg{display:none}.series a{font-size:.79rem}}
+@media(max-width:331px){.series a{font-size:.76rem}}
+#reverse td:first-child,#ontology td:first-child{width:22%;color:var(--ink);font-weight:630}
+#reverse th:nth-child(2){width:38%}
+#decision .context{color:var(--hint);font-size:.92rem;margin:5px 0 18px}
+.reviewrow{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:11px 0;border-top:1px solid var(--line)}
+.reviewrow>span{color:var(--ink);font-weight:550}
+.reviewrow .compare{display:grid;grid-auto-flow:column;grid-auto-columns:1fr}
+.reviewrow button{font-size:.91rem;padding:5px 13px;line-height:1.9;min-height:38px}
+.reviewrow button:focus-visible{outline-offset:1px}
+.reviewrow button:not([aria-pressed=true]):hover{background:var(--soft);color:var(--blue)}
+#recommend{margin-top:11px;border-radius:9px;background:var(--soft);padding:15px 19px;line-height:1.65}
+#recommend strong{color:var(--blue);display:flex;align-items:center;font-size:1.06rem;gap:9px}
+#recommend strong:before{content:"";width:9px;height:9px;border-radius:50%;background:currentColor}
+#recommend[data-state=wait] strong{color:#8f4f03}#recommend[data-state=stop] strong{color:#ad3720}
+[data-theme=dark] #recommend[data-state=wait] strong{color:#ffcb75}[data-theme=dark] #recommend[data-state=stop] strong{color:#ffab98}
+#recommend p{margin:4px 0 0}
+@media(max-width:650px){
+ .reviewrow{display:grid;gap:5px;padding:11px 0;grid-template-columns:minmax(0,1fr)}
+ .reviewrow button{padding:7px 1px;font-size:clamp(.79rem,3.5vw,.93rem)}
+ #decision .labhead{gap:3px}#decision .reset{font-size:.83rem}
+ #recommend{padding:13px 14px}#decision .context{font-size:.89rem}
+ #reverse td,#reverse th,#ontology th,#ontology td{padding:10px 7px}
+ #reverse td:first-child,#ontology td:first-child{width:25%}#reverse table,#ontology table{table-layout:fixed}
+}
+</style>
+<noscript><style>header nav,.print,#copy{display:none}.outcome+.outcome{border-top:1px solid var(--line)}</style></noscript>
+</head>
+<body id="top">
+<header><div class="wrap">
+<a href="#top" class="brand"><svg viewBox="0 0 40 40" fill="none" aria-hidden="true"><path d="M3 9 17 14v21L3 30Z" fill="currentColor"/><path d="M37 9 23 14v21l14-5Z" fill="currentColor"/><path d="M20 29V11L9 6v4" stroke="currentColor" stroke-width="2.1" stroke-linejoin="round"/><path d="M20 11 32 4v5" stroke="currentColor" stroke-width="2.1" stroke-linejoin="round"/></svg>Elina 的数据治理集合</a>
+<nav aria-label="阅读工具"><button id="directory" aria-label="本篇目录" aria-haspopup="dialog"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5h13M8 12h13M8 19h13M3 5h.7M3 12h.7M3 19h.7"/></svg><span><span class="long">本篇</span>目录</span></button><div class="divider"></div>
+<button class="round" id="theme" aria-label="切换至深色"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 13A9 9 0 0 1 11 3a9 9 0 1 0 10 10Z"/></svg></button></nav>
+</div><div id="meter"></div></header>
+<nav class="wrap series" aria-label="合集导航"><a class="indexlink" href="#catalog"><svg class="icon" viewBox="0 0 24 24" stroke="currentColor" stroke-linejoin="round" fill="none" stroke-width="1.7" aria-hidden="true"><path d="M12 6q-5-3-10-2v15q5-1 10 2 5-3 10-2V4q-5-1-10 2zM12 6v15"/></svg>合集目录</a><a href="../" aria-label="第一篇 · 智能问数与 ChatBI"><b>第一篇</b><span>智能问数<span class="extra">与 ChatBI</span></span></a><a href="../feature-consistency/" aria-label="第二篇 · 广告特征一致性"><b>第二篇</b><span><span class="extra">广告</span>特征一致性</span></a><a href="#top" aria-current="page" aria-label="第三篇 · 逆向建模与领域本体"><b>第三篇</b><span>逆向建模<span class="extra">与领域本体</span></span></a></nav>
+<div class="hero"><div class="wrap">
+<div><div class="kicker">特征治理<i></i>逆向建模与领域本体</div>
+<h1>问题修好了，<br>旧版特征能下线吗？</h1>
+<p class="intro">模型 A 的训练和预测输入已经对上了。沿着旧版特征往下查，还有一个从未告警的模型 B。它也迁走了吗？</p>
+<div class="meta"><span><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><time datetime="2026-12-29">2026 年 12 月 29 日</time></span><span><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></svg>约 8 分钟</span></div>
+</div>
+<div class="art"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 460 336" fill="none" role="img" aria-labelledby="diagram">
+<title id="diagram">同一特征向两个模型供数。上方的模型已切到蓝色的新版本，下方的模型仍在读取橙色的旧版本。</title>
+<defs>
+ <linearGradient id="ceramic" x2=".65" y2="1"><stop stop-color="white"/><stop offset="1" stop-color="#dcecff"/></linearGradient>
+ <linearGradient id="alloy" x2="1" y2="0"><stop stop-color="#84afff"/><stop offset=".21" stop-color="#c5e0ff"/><stop offset=".38" stop-color="#e4f4ff"/><stop offset=".77" stop-color="#8fbdff"/><stop offset="1" stop-color="#5188fd"/></linearGradient>
+ <linearGradient id="cobalt" x2="1" y2=".4"><stop stop-color="#4f8aff"/><stop offset=".45" stop-color="#2e6dff"/><stop offset="1" stop-color="#1641c9"/></linearGradient>
+ <linearGradient id="amber" x2=".9" y2=".5"><stop stop-color="#ffdf94"/><stop offset="1" stop-color="#ff9d25"/></linearGradient>
+ <filter id="soft" x="-28%" y="-60%" width="156%" height="220%"><feGaussianBlur stdDeviation="7"/></filter>
+</defs>
+<g stroke="#80a4ea" stroke-width="1.25">
+ <path stroke-dasharray="3 5" d="M19 161V95L168 21l67 33m19-9 46-23m121 91 18 9v62l-42 21M39 240l149 74 58-29m-75-46 36 18m-82-198 47-24 127 63"/>
+ <path d="M36 79l96-48h39m269 126-48 24h-41M19 207v11l114 57h49M296 145l-36 18h-41m-32 135 65-33"/>
+ <g fill="white"><circle cx="171" cy="31" r="3.5"/><circle cx="351" cy="181" r="3.8"/><circle cx="182" cy="275" r="3.5"/><circle cx="219" cy="163" r="3"/></g>
+ <path stroke="#3a72f5" stroke-width="1.9" d="M34 51h14m-7-7v14M217 52h12m-6-6v12m206 13h12m-6-6v12M83 286h11m-5.5-5.5v11M365 160h14m-7-7v14M422 295h9m-4.5-4.5v9"/>
+</g>
+<g fill="#3864ce" opacity=".25" filter="url(#soft)">
+ <ellipse cx="117" cy="218" rx="85" ry="36"/>
+ <path d="M247 114l90-45 90 45-90 45zM247 274l90-45 90 45-90 45z"/>
+</g>
+<g stroke-linejoin="round" stroke-linecap="round" stroke-width="1.75" stroke="#2355d6">
+ <!-- The two stacked versions share a storage base. -->
+ <path d="M28 194v13a88 41 0 0 0 176 0v-13" fill="url(#cobalt)"/>
+ <ellipse cx="116" cy="194" rx="88" ry="41" fill="#91bcff"/>
+ <path d="M33 147v43a83 38 0 0 0 166 0v-43" fill="url(#alloy)"/>
+ <path d="M34 177a82 38 0 0 0 164 0v10a82 38 0 0 1-164 0z" stroke="#df790c" stroke-width="1.25" fill="url(#amber)"/>
+ <ellipse cx="116" cy="147" rx="83" ry="38" fill="url(#ceramic)"/>
+ <path d="M41 130v14a75 34 0 0 0 150 0v-14" fill="#194ccf"/>
+ <path d="M33 91v45a83 38 0 0 0 166 0V91" fill="url(#alloy)"/>
+ <path d="M34 123a82 38 0 0 0 164 0v10a82 38 0 0 1-164 0z" fill="url(#cobalt)" stroke-width="1.25"/>
+ <ellipse cx="116" cy="91" rx="83" ry="38" fill="url(#ceramic)"/>
+ <ellipse cx="116" cy="91" rx="74" ry="33" stroke="#a5c8ff" stroke-width="1.3"/>
+ <g transform="matrix(1 .5 -1 .5 116 91)" stroke-width="1.4">
+  <rect x="-33" y="-31" width="66" height="62" rx="4" fill="#edf6ff"/>
+  <path d="M-33-15v-12q0-4 4-4h58q4 0 4 4v12z" fill="#3674fc"/>
+  <path d="M-33 0h66M-33 15h66M-11-15v46M11-15v46" stroke="#6993f8"/>
+  <path d="M-10 1h20v13h-20z" fill="#72a5ff" stroke="none"/>
+  <path d="M-32 1h20v13h-20zM12 16h20v11q0 3-3 3H12z" fill="#c6dfff" stroke="none"/>
+ </g>
+ <g fill="#fff" stroke-width="1.25">
+  <path d="M49 128l22 10v9l-22-10zM49 182l22 10v9l-22-10z"/>
+  <path d="M53 134l14 6m-14 48 14 6" stroke="#4076ec" stroke-width="2.4"/>
+  <path d="M94 145h.1m10 1.4h.1m10 .6h.1m-20 52h.1m10 1.4h.1m10 .6h.1" stroke="#1d52df" stroke-width="5.5"/>
+ </g>
+ <!-- Upper model, already migrated. -->
+ <path d="M246 86l91 45 91-45v18l-91 45-91-45z" fill="url(#cobalt)"/>
+ <path d="M337 131l91-45v18l-91 45z" fill="#1745c8"/>
+ <path d="M246 86l91-45 91 45-91 45z" fill="url(#ceramic)"/>
+ <path d="M258 86l79-39 79 39-79 39z" stroke="#b0cdff" stroke-width="1.2"/>
+ <path d="M381 118l.1-.1m10-5 .1-.1m10-5 .1-.1" stroke="#d3ecff" stroke-width="4.5"/>
+ <path d="M290 93l51 24 55-28-49-22z" fill="#8cb7ff" opacity=".45" stroke="none"/>
+ <path d="M345 28l20 10v47l-20-10z" fill="url(#alloy)"/>
+ <path d="M365 38l20-10v47l-20 10z" fill="url(#cobalt)"/>
+ <path d="M345 28l20-10 20 10-20 10z" fill="#f4faff"/>
+ <path d="M317 55l20 10v34l-20-10z" fill="url(#alloy)"/>
+ <path d="M337 65l20-10v34l-20 10z" fill="url(#cobalt)"/>
+ <path d="M317 55l20-10 20 10-20 10z" fill="#f4faff"/>
+ <path d="M289 83l20 10v20l-20-10z" fill="url(#alloy)"/>
+ <path d="M309 93l20-10v20l-20 10z" fill="url(#cobalt)"/>
+ <path d="M289 83l20-10 20 10-20 10z" fill="#f4faff"/>
+ <path d="M169 150l102-51" stroke="#2957d5" stroke-width="11"/>
+ <path d="M169 148l102-51" stroke="#6197ff" stroke-width="6"/>
+ <path d="M211 122l13-1-8 11" stroke="white" stroke-width="3"/>
+ <ellipse cx="169" cy="150" rx="9" ry="11" fill="#316bff"/>
+ <ellipse cx="169" cy="150" rx="4" ry="5.5" fill="white" stroke="none"/>
+ <!-- Lower model, still reading the earlier version. -->
+ <path d="M169 204l115 57" stroke="#d8720c" stroke-width="11"/>
+ <path d="M169 202l115 57" stroke="#ffb73c" stroke-width="7"/>
+ <path d="M218 221l8 11-13-1" stroke="white" stroke-width="3"/>
+ <ellipse cx="169" cy="204" rx="9" ry="11" fill="#ffb038" stroke="#ca6f0c"/>
+ <ellipse cx="169" cy="204" rx="4" ry="5.5" fill="#fff9ea" stroke="none"/>
+ <path d="M246 248l91 45 91-45v18l-91 45-91-45z" fill="url(#cobalt)"/>
+ <path d="M337 293l91-45v18l-91 45z" fill="#1745c8"/>
+ <path d="M246 248l91-45 91 45-91 45z" fill="url(#ceramic)"/>
+ <path d="M258 248l79-39 79 39-79 39z" stroke="#b0cdff" stroke-width="1.2"/>
+ <path d="M381 280l.1-.1m10-5 .1-.1m10-5 .1-.1" stroke="#ffd193" stroke-width="4.5"/>
+ <path d="M284 242l53-26 52 26-52 27zM284 242h105M337 216v53" stroke="#356dff" stroke-width="2.75"/>
+ <g fill="url(#cobalt)">
+  <ellipse cx="337" cy="216" rx="12" ry="7"/><ellipse cx="284" cy="242" rx="12" ry="7"/>
+  <ellipse cx="389" cy="242" rx="12" ry="7"/><ellipse cx="337" cy="269" rx="12" ry="7"/>
+ </g>
+ <g fill="#cee6ff">
+  <ellipse cx="337" cy="212" rx="12" ry="7"/><ellipse cx="284" cy="238" rx="12" ry="7"/>
+  <ellipse cx="389" cy="238" rx="12" ry="7"/><ellipse cx="337" cy="265" rx="12" ry="7"/>
+ </g>
+ <path d="M318 233v9a19 10 0 0 0 38 0v-9" fill="#ff9721" stroke="#d8750c"/>
+ <ellipse cx="337" cy="233" rx="19" ry="10" fill="url(#amber)" stroke="#d8750c"/>
+ <ellipse cx="337" cy="233" rx="10" ry="5" stroke="#fffde8" stroke-width="2.4"/>
+</g></svg></div>
+</div></div>
+<main class="wrap">
+<aside aria-label="章节导航"><div class="tochead"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5h13M8 12h13M8 19h13M3 5h.7M3 12h.7M3 19h.7"/></svg>本篇目录</div><div class="toc"><a href="#closed">从一次修复说起</a><a href="#reverse">逆向建模怎么做</a><a href="#ontology">领域本体记录什么</a><a href="#lifetimes">三条时间线</a><a href="#retire">旧版能停产吗</a><a href="#pilot">从共享特征开始</a></div><div class="tools"><a class="download" href="./feature-lifecycle.md" download="逆向建模与广告特征全生命周期领域本体.md"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-4-4 4 4 4-4m-13 5v3a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-3"/></svg>下载 Markdown</a><button class="print"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8V3h12v5M6 17H3V9h18v8h-3M6 14h12v7H6zM17.5 11.5h.1"/></svg>打印或存为 PDF</button></div></aside>
+<article aria-label="问题修好了，旧版特征能下线吗？"><section id="closed"><h2>从一条已关闭的问题说起</h2><p>做广告 EV 一致性诊断时，我常从一次预测出发，核对模型实际收到的特征输入与训练样本中的对应输入。这里说的 EV，就是原始特征经过抽取、编码后给模型使用的表示。下面把项目里的排查方法放进一个虚构案例，模型、任务、时间和数值都用来说明思路。</p>
+<p>沿用<a href="../feature-consistency/">上一篇的例子</a>。上午 10:10:00，模型要读取用户最近十分钟的有效广告点击次数。第三次点击发生在 10:09:58，到 10:10:03 才能在线上读到。于是预测时只有 2 次，事后回算却有 3 次。</p>
+<p>假设我们保留两版计算。旧版按点击发生时间回算，新版还要求点击在预测时已经可读。模型 A 的训练样本切到新版后，重放同一次请求，结果从 3 变回 2。再核对一批请求，满足了这次问题的验收条件。</p>
+<p>这时有人提议，既然已经修好了，今晚就把旧版的生产任务停掉吧。</p>
+<p><strong>还有谁在读旧版？</strong> 顺着旧版输出往下查，可以找到模型 B。它的训练任务每周才跑一次，且从没出现在这次的异常清单里。周二停产，可能要等到周日才知道少了一份输入。</p>
+</section><section id="reverse"><h2>沿着结果往回走，做一次逆向建模</h2><p>从需求出发，先说清楚什么算一次有效点击，再设计数据表、计算任务和模型输入，这是正向建模。接手一个已经运行的系统时，我常常先拿到一个字段、几份配置和一段运行记录。这时可以从实现出发，反推出业务对象、关系和规则，这个过程叫<strong>逆向建模</strong>。</p>
+<p>在这个例子里，我会把排查过程写成三条能复核的陈述。</p>
+<table>
+<thead>
+<tr>
+<th style="text-align:left">从哪里查</th>
+<th style="text-align:left">可以还原什么</th>
+<th style="text-align:left">仍需核对什么</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left">模型的输入配置</td>
+<td style="text-align:left">模型 A 声明使用哪项点击特征</td>
+<td style="text-align:left">这次请求加载了哪一版</td>
+</tr>
+<tr>
+<td style="text-align:left">计算逻辑和上游数据</td>
+<td style="text-align:left">旧版按点击发生时间选取记录</td>
+<td style="text-align:left">预测时已经能读到哪些记录</td>
+</tr>
+<tr>
+<td style="text-align:left">运行记录和样本</td>
+<td style="text-align:left">同一次预测读到 2，训练样本写入 3</td>
+<td style="text-align:left">多出来的那次点击能否解释全部差异</td>
+</tr>
+</tbody>
+</table>
+<p>我会先对齐请求、用户和读取时刻，再逐步比较。假如线上收到的原始记录里就少了一次点击，应先去查数据何时到达。只有确认前面的输入相同，到了筛选这一步才选出不同的事件，才能把第一处差异定位到筛选。</p>
+<p>接着，用同一份事后补齐、带有首次可读时间的事件记录做回放。固定这批请求和其他计算规则，只给旧版补上“预测时可读”这个条件。若原来多出的记录恰好被排除，差异也随之消失，就有证据支持这个解释。仍然对不上的请求要单独保留，继续查重复上报、窗口边界或样本配对。</p>
+<p>这一步能还原系统<strong>实际怎么算</strong>。至于<strong>应该怎么算</strong>，还得回到用途。复现预测输入时，应保留当时可见的信息。统计一天最终发生了多少次点击时，按约定补入迟到事件可能恰好是正确做法。</p>
+</section><section id="ontology"><h2>把一次排查变成可复用的领域本体</h2><p>如果我只记下“模型 A 修好了”，下次模型 B 出问题还得从头查。更有用的记录是，哪个模型通过哪个任务，在什么时间、什么场景下，使用了哪一版定义。</p>
+<p><strong>领域本体</strong>给这些对象、关系和约束一套共同的说法。比如“模型使用特征”是一类关系，“模型 B 的训练任务上周日读取了旧版点击数”是这类关系的一条具体事实。为了让这句话经得起追问，我会把四件事分开记。</p>
+<table>
+<thead>
+<tr>
+<th style="text-align:left">对象</th>
+<th style="text-align:left">在例子中怎么记</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left">业务特征</td>
+<td style="text-align:left">用户最近十分钟的有效广告点击次数。窗口包含起点，不含读取时刻，按事件编号去重。</td>
+</tr>
+<tr>
+<td style="text-align:left">定义版本</td>
+<td style="text-align:left">旧版只看事件是否落在窗口内。新版还要看读取时是否可见。</td>
+</tr>
+<tr>
+<td style="text-align:left">技术实现</td>
+<td style="text-align:left">由哪个任务计算，写到哪份数据，用了哪版代码和配置。一次性能优化可能完全不改变业务定义。</td>
+</tr>
+<tr>
+<td style="text-align:left">消费关系</td>
+<td style="text-align:left">模型 A 的训练任务已经迁移，模型 B 上周日读了旧版，本周迁移结果待核实。分别记录适用范围、生效区间和证据。</td>
+</tr>
+</tbody>
+</table>
+<p>有了这四层，查问题时可以从模型往上追，找到原始事件。准备改动时也能从特征往下查，找出可能受影响的模型、训练任务和实验。两个方向用的是同一组关系。</p>
+<p>这里还有个容易漏掉的反例。用户只点了两次，其中一条被重试上报了一遍。假如训练和预测都没有去重，两边就会一起算出 3。</p>
+<blockquote>
+<p>这次比对完全一致，业务答案却是 2。要发现这种错误，得把“同一事件只算一次”写进业务定义，再拿重复事件验证。</p>
+</blockquote>
+</section><section id="lifetimes"><h2>取值、异常和资产，各有一条时间线</h2><p>回看我做的 EV 一致性诊断，最容易混在一起的，是一次取值、一次异常和一项特征资产的生命周期。</p>
+<h3>一次取值，追到模型拿到什么</h3>
+<p>从用户点击，到记录写入、特征更新、模型读取和编码，前后只差几秒。<a href="../feature-consistency/#features">上一篇</a>里，近十分钟点击次数描述用户行为，点击到可读的耗时描述数据处理过程。两者放在一起，才看得出第三次点击为什么赶不上这次预测。</p>
+<h3>一次异常，追到修复是否有效</h3>
+<p>从发现差异，到定位第一处分叉、回放验证、发布修复、观察恢复，可能持续几天。这里需要分别记录谁关闭了问题、哪些请求验证通过、哪些流量还没有足够证据。一次成功回放只能说明对应输入上的变化。</p>
+<h3>一项资产，追到最后一个使用者</h3>
+<p>特征从提出需求、确定口径、开发、发布，到多个模型接入、调整版本、评估收益，再到最后一个使用者迁走，可能跨越多轮模型迭代。决定是否继续生产时，还要核对历史补算、实验和故障回滚有没有依赖旧版。</p>
+<p>用这三条时间线衡量，我的项目已经能围绕请求组织证据、区分配置声明和实际读取，也能跟踪异常与恢复。<strong>要判断特征资产能否退役，最需要补齐的是那些从没报过错的使用者，以及它们何时开始、何时停止使用。</strong></p>
+</section><section id="retire"><h2>模型 B 没有报错，能停产吗？</h2><p>假设今天是周二，模型 A 已切换。模型 B 的上一次周训练在周日，日志显示它读了旧版。周一有人修改配置，指向新版。周二还没到下一次执行时间。</p>
+<p>现在有三个时间要分别记录。周日是上一次确认读取旧版的时间，周一是配置变更的时间，下一次真正读到新版的时间还不知道。即使今天查不到任何旧版读取记录，也不能据此把周一填成迁移完成日。</p>
+<p>如果让我做停产评审，我会依次核对下面三项。</p>
+<ol>
+<li><strong>使用者有没有查全？</strong> 用模型、任务和实验清单交叉核对，覆盖未告警的使用者。</li>
+<li><strong>迁移有没有生效？</strong> 在覆盖任务实际运行周期的观察期内，核对新版读取和旧版停读的证据。只改配置时，结论保留为待核实。</li>
+<li><strong>例外路径怎么办？</strong> 核对历史补算和回滚方案。即使日常任务都已迁移，回滚仍需旧版持续供数时也不能停产。</li>
+</ol>
+<div class="lab" id="decision" hidden>
+ <div class="labhead"><strong>试一试，旧版能停产吗？</strong><button type="button" class="reset">还原示例</button></div>
+ <p class="context">假设模型 A 已完成迁移。改变下方证据，看看评审意见会怎样变化。</p>
+ <div class="reviewrow"><span id="set-label">使用者清单</span><div class="compare" role="group" aria-labelledby="set-label" id="inventory">
+   <button type="button" data-choice="unknown">有遗漏</button><button type="button" data-choice="done">已查全</button>
+ </div></div>
+ <div class="reviewrow"><span id="week-label">模型 B 的周训练</span><div class="compare" role="group" aria-labelledby="week-label" id="weekly">
+   <button type="button" data-choice="active">仍读旧版</button><button type="button" data-choice="unknown">只改配置</button><button type="button" data-choice="done">已切新版</button>
+ </div></div>
+ <div class="reviewrow"><span id="backup-label">补算与回滚</span><div class="compare" role="group" aria-labelledby="backup-label" id="fallback">
+   <button type="button" data-choice="active">仍需供数</button><button type="button" data-choice="unknown">待核实</button><button type="button" data-choice="done">不再需要</button>
+ </div></div>
+ <div id="recommend" role="status" aria-live="polite" aria-atomic="true"><strong></strong><p></p></div>
+</div>
+<p>只要发现仍需旧版持续供数的使用者，就应保留生产。没有发现依赖，但清单不全或观察期不足，结论是证据不足。三项都核实后，才适合提交停产评审。历史数据的保留和删除还要另外判断。</p>
+</section><section id="pilot"><h2>建全生命周期本体，从一项共享特征开始</h2><p>我会挑一项有过版本变更、被两个模型共用的特征，再特意找一个从未告警的使用者。先沿着模型输入逆向还原实际计算，再请业务负责人确认定义，最后按变更前、切换中、切换后三个时点，分别查一遍依赖。</p>
+<p>对这项特征，我会把每次排查留下的证据分成两类，持续补到同一份记录里。</p>
+<ul>
+<li><strong>有起止时间的关系。</strong> 记录谁负责这版定义、哪个任务生产它、哪些模型在哪些流量上依赖它。关系发生变化时保留旧记录，生效时间暂时查不到就标为未知。</li>
+<li><strong>有发生时间的事件。</strong> 把发布、加载、读取、回滚和停产分别记到对应版本上，注明证据来自哪里、什么时候取得。一次读取能证明当时用过，不能证明此后一直在用。</li>
+</ul>
+<p>这样，广告特征全生命周期领域本体就能把业务定义、生产过程、实际使用和退役依据连在一起。以后遇到一次变更，查的是同一项资产在不同时间的状态。</p>
+<p>这也把第一篇谈的<a href="../#model">智能问数与语义层</a>接了回来。假如现在问“上周日还有几个模型在用旧版”，系统要先分清“配置里引用过”和“那天确实读过”。如果一个模型有多个训练任务，还要按模型去重，并把缺少运行记录的任务单列出来。</p>
+<p>假设我们只查这两个模型。模型 A 到周二已经确认切换成功，但上周日的记录不完整。我希望系统这样回答。</p>
+<blockquote>
+<p>上周日至少有 1 个模型读过旧版，能确认的是模型 B。模型 A 当天的情况未知。模型 B 周一改了配置，仍需核对下一次周训练实际读取的版本。</p>
+</blockquote>
+<p>从“这两个值为什么不同”到“今晚能不能停产”，中间多了一步。我们要记住一项特征被谁、在什么时候、按哪种定义使用过，哪怕它从未引发过一次告警。</p>
+<h3>延伸阅读</h3>
+<ul>
+<li><a href="https://www.ibm.com/cn-zh/products/infosphere-data-architect">IBM 对逻辑和物理数据建模的介绍</a>说明了如何从现有数据源进行逆向工程。</li>
+<li><a href="https://www.w3.org/TR/owl2-primer/">W3C《OWL 2 入门》</a>介绍类、实例、属性与约束，适合理解领域本体怎样表达共同概念。</li>
+<li><a href="https://www.w3.org/TR/prov-dm/">W3C 的溯源数据模型 PROV-DM</a>介绍如何关联数据、处理活动、时间和责任主体。</li>
+</ul>
+</section></article>
+</main>
+<div class="shelf" id="catalog" tabindex="-1"><div class="wrap"><h2 id="alltitles"><svg class="icon" viewBox="0 0 24 24" stroke="currentColor" stroke-linejoin="round" fill="none" stroke-width="1.7" aria-hidden="true"><path d="M12 6q-5-3-10-2v15q5-1 10 2 5-3 10-2V4q-5-1-10 2zM12 6v15"/></svg>合集目录</h2><nav aria-labelledby="alltitles"><a href="../"><span class="caption">第一篇 · 智能问数与 ChatBI</span><strong>SQL 跑通了，为什么结果还会错？</strong><span class="abstract">同一组曝光和点击，为什么能算出三个点击率？用这道题理解本体和语义层。</span></a><a href="../feature-consistency/"><span class="caption">第二篇 · 广告特征一致性</span><strong>近十分钟的点击，算两次还是三次？</strong><span class="abstract">从一条晚到的点击入手，沿着线上推理和离线训练两条路径核对特征。</span></a><a href="#top" aria-current="page"><span class="caption">第三篇 · 逆向建模与领域本体<span class="current">正在阅读</span></span><strong>问题修好了，旧版特征能下线吗？</strong><span class="abstract">从模型往上追，查清特征怎么算。再从旧版往下查，找出仍在用它的任务。</span></a></nav></div></div>
+<footer class="wrap foot"><span>Elina 的数据治理集合 · 逆向建模与领域本体</span><a href="#top">回到顶部</a></footer>
+<dialog aria-labelledby="menu-title"><div class="tochead"><span id="menu-title">本篇目录</span><button class="round" aria-label="关闭目录"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5l14 14M5 19 19 5"/></svg></button></div><div class="toc"><a href="#closed">从一次修复说起</a><a href="#reverse">逆向建模怎么做</a><a href="#ontology">领域本体记录什么</a><a href="#lifetimes">三条时间线</a><a href="#retire">旧版能停产吗</a><a href="#pilot">从共享特征开始</a></div><div class="tools"><a class="download" href="./feature-lifecycle.md" download="逆向建模与广告特征全生命周期领域本体.md"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-4-4 4 4 4-4m-13 5v3a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-3"/></svg>下载 Markdown</a><button class="print"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8V3h12v5M6 17H3V9h18v8h-3M6 14h12v7H6zM17.5 11.5h.1"/></svg>打印或存为 PDF</button></div></dialog>
+<template id="sun"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1 1m12 12 1 1M5 19l1-1M18 6l1-1"/></svg></template><template id="moon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 13A9 9 0 0 1 11 3a9 9 0 1 0 10 10Z"/></svg></template>
+<script type="text/plain" id="notetext"># 问题修好了，旧版特征能下线吗？
+
+Elina 的数据治理集合 · 第三篇 · 逆向建模与领域本体 · 2026 年 12 月 29 日
+
+模型 A 的训练和预测输入已经对上了。沿着旧版特征往下查，还有一个从未告警的模型 B。它也迁走了吗？
+
+## 从一条已关闭的问题说起
+
+做广告 EV 一致性诊断时，我常从一次预测出发，核对模型实际收到的特征输入与训练样本中的对应输入。这里说的 EV，就是原始特征经过抽取、编码后给模型使用的表示。下面把项目里的排查方法放进一个虚构案例，模型、任务、时间和数值都用来说明思路。
+
+沿用[上一篇的例子](https://xufengye86.github.io/feature-consistency/)。上午 10:10:00，模型要读取用户最近十分钟的有效广告点击次数。第三次点击发生在 10:09:58，到 10:10:03 才能在线上读到。于是预测时只有 2 次，事后回算却有 3 次。
+
+假设我们保留两版计算。旧版按点击发生时间回算，新版还要求点击在预测时已经可读。模型 A 的训练样本切到新版后，重放同一次请求，结果从 3 变回 2。再核对一批请求，满足了这次问题的验收条件。
+
+这时有人提议，既然已经修好了，今晚就把旧版的生产任务停掉吧。
+
+**还有谁在读旧版？** 顺着旧版输出往下查，可以找到模型 B。它的训练任务每周才跑一次，且从没出现在这次的异常清单里。周二停产，可能要等到周日才知道少了一份输入。
+
+## 沿着结果往回走，做一次逆向建模
+
+从需求出发，先说清楚什么算一次有效点击，再设计数据表、计算任务和模型输入，这是正向建模。接手一个已经运行的系统时，我常常先拿到一个字段、几份配置和一段运行记录。这时可以从实现出发，反推出业务对象、关系和规则，这个过程叫**逆向建模**。
+
+在这个例子里，我会把排查过程写成三条能复核的陈述。
+
+| 从哪里查 | 可以还原什么 | 仍需核对什么 |
+|:---|:---|:---|
+| 模型的输入配置 | 模型 A 声明使用哪项点击特征 | 这次请求加载了哪一版 |
+| 计算逻辑和上游数据 | 旧版按点击发生时间选取记录 | 预测时已经能读到哪些记录 |
+| 运行记录和样本 | 同一次预测读到 2，训练样本写入 3 | 多出来的那次点击能否解释全部差异 |
+
+我会先对齐请求、用户和读取时刻，再逐步比较。假如线上收到的原始记录里就少了一次点击，应先去查数据何时到达。只有确认前面的输入相同，到了筛选这一步才选出不同的事件，才能把第一处差异定位到筛选。
+
+接着，用同一份事后补齐、带有首次可读时间的事件记录做回放。固定这批请求和其他计算规则，只给旧版补上“预测时可读”这个条件。若原来多出的记录恰好被排除，差异也随之消失，就有证据支持这个解释。仍然对不上的请求要单独保留，继续查重复上报、窗口边界或样本配对。
+
+这一步能还原系统**实际怎么算**。至于**应该怎么算**，还得回到用途。复现预测输入时，应保留当时可见的信息。统计一天最终发生了多少次点击时，按约定补入迟到事件可能恰好是正确做法。
+
+## 把一次排查变成可复用的领域本体
+
+如果我只记下“模型 A 修好了”，下次模型 B 出问题还得从头查。更有用的记录是，哪个模型通过哪个任务，在什么时间、什么场景下，使用了哪一版定义。
+
+**领域本体**给这些对象、关系和约束一套共同的说法。比如“模型使用特征”是一类关系，“模型 B 的训练任务上周日读取了旧版点击数”是这类关系的一条具体事实。为了让这句话经得起追问，我会把四件事分开记。
+
+| 对象 | 在例子中怎么记 |
+|:---|:---|
+| 业务特征 | 用户最近十分钟的有效广告点击次数。窗口包含起点，不含读取时刻，按事件编号去重。 |
+| 定义版本 | 旧版只看事件是否落在窗口内。新版还要看读取时是否可见。 |
+| 技术实现 | 由哪个任务计算，写到哪份数据，用了哪版代码和配置。一次性能优化可能完全不改变业务定义。 |
+| 消费关系 | 模型 A 的训练任务已经迁移，模型 B 上周日读了旧版，本周迁移结果待核实。分别记录适用范围、生效区间和证据。 |
+
+有了这四层，查问题时可以从模型往上追，找到原始事件。准备改动时也能从特征往下查，找出可能受影响的模型、训练任务和实验。两个方向用的是同一组关系。
+
+这里还有个容易漏掉的反例。用户只点了两次，其中一条被重试上报了一遍。假如训练和预测都没有去重，两边就会一起算出 3。
+
+> 这次比对完全一致，业务答案却是 2。要发现这种错误，得把“同一事件只算一次”写进业务定义，再拿重复事件验证。
+
+## 取值、异常和资产，各有一条时间线
+
+回看我做的 EV 一致性诊断，最容易混在一起的，是一次取值、一次异常和一项特征资产的生命周期。
+
+### 一次取值，追到模型拿到什么
+
+从用户点击，到记录写入、特征更新、模型读取和编码，前后只差几秒。[上一篇](https://xufengye86.github.io/feature-consistency/#features)里，近十分钟点击次数描述用户行为，点击到可读的耗时描述数据处理过程。两者放在一起，才看得出第三次点击为什么赶不上这次预测。
+
+### 一次异常，追到修复是否有效
+
+从发现差异，到定位第一处分叉、回放验证、发布修复、观察恢复，可能持续几天。这里需要分别记录谁关闭了问题、哪些请求验证通过、哪些流量还没有足够证据。一次成功回放只能说明对应输入上的变化。
+
+### 一项资产，追到最后一个使用者
+
+特征从提出需求、确定口径、开发、发布，到多个模型接入、调整版本、评估收益，再到最后一个使用者迁走，可能跨越多轮模型迭代。决定是否继续生产时，还要核对历史补算、实验和故障回滚有没有依赖旧版。
+
+用这三条时间线衡量，我的项目已经能围绕请求组织证据、区分配置声明和实际读取，也能跟踪异常与恢复。**要判断特征资产能否退役，最需要补齐的是那些从没报过错的使用者，以及它们何时开始、何时停止使用。**
+
+## 模型 B 没有报错，能停产吗？
+
+假设今天是周二，模型 A 已切换。模型 B 的上一次周训练在周日，日志显示它读了旧版。周一有人修改配置，指向新版。周二还没到下一次执行时间。
+
+现在有三个时间要分别记录。周日是上一次确认读取旧版的时间，周一是配置变更的时间，下一次真正读到新版的时间还不知道。即使今天查不到任何旧版读取记录，也不能据此把周一填成迁移完成日。
+
+如果让我做停产评审，我会依次核对下面三项。
+
+1. **使用者有没有查全？** 用模型、任务和实验清单交叉核对，覆盖未告警的使用者。
+2. **迁移有没有生效？** 在覆盖任务实际运行周期的观察期内，核对新版读取和旧版停读的证据。只改配置时，结论保留为待核实。
+3. **例外路径怎么办？** 核对历史补算和回滚方案。即使日常任务都已迁移，回滚仍需旧版持续供数时也不能停产。
+
+只要发现仍需旧版持续供数的使用者，就应保留生产。没有发现依赖，但清单不全或观察期不足，结论是证据不足。三项都核实后，才适合提交停产评审。历史数据的保留和删除还要另外判断。
+
+## 建全生命周期本体，从一项共享特征开始
+
+我会挑一项有过版本变更、被两个模型共用的特征，再特意找一个从未告警的使用者。先沿着模型输入逆向还原实际计算，再请业务负责人确认定义，最后按变更前、切换中、切换后三个时点，分别查一遍依赖。
+
+对这项特征，我会把每次排查留下的证据分成两类，持续补到同一份记录里。
+
+- **有起止时间的关系。** 记录谁负责这版定义、哪个任务生产它、哪些模型在哪些流量上依赖它。关系发生变化时保留旧记录，生效时间暂时查不到就标为未知。
+- **有发生时间的事件。** 把发布、加载、读取、回滚和停产分别记到对应版本上，注明证据来自哪里、什么时候取得。一次读取能证明当时用过，不能证明此后一直在用。
+
+这样，广告特征全生命周期领域本体就能把业务定义、生产过程、实际使用和退役依据连在一起。以后遇到一次变更，查的是同一项资产在不同时间的状态。
+
+这也把第一篇谈的[智能问数与语义层](https://xufengye86.github.io/#model)接了回来。假如现在问“上周日还有几个模型在用旧版”，系统要先分清“配置里引用过”和“那天确实读过”。如果一个模型有多个训练任务，还要按模型去重，并把缺少运行记录的任务单列出来。
+
+假设我们只查这两个模型。模型 A 到周二已经确认切换成功，但上周日的记录不完整。我希望系统这样回答。
+
+> 上周日至少有 1 个模型读过旧版，能确认的是模型 B。模型 A 当天的情况未知。模型 B 周一改了配置，仍需核对下一次周训练实际读取的版本。
+
+从“这两个值为什么不同”到“今晚能不能停产”，中间多了一步。我们要记住一项特征被谁、在什么时候、按哪种定义使用过，哪怕它从未引发过一次告警。
+
+### 延伸阅读
+
+- [IBM 对逻辑和物理数据建模的介绍](https://www.ibm.com/cn-zh/products/infosphere-data-architect)说明了如何从现有数据源进行逆向工程。
+- [W3C《OWL 2 入门》](https://www.w3.org/TR/owl2-primer/)介绍类、实例、属性与约束，适合理解领域本体怎样表达共同概念。
+- [W3C 的溯源数据模型 PROV-DM](https://www.w3.org/TR/prov-dm/)介绍如何关联数据、处理活动、时间和责任主体。
+</script><script>const $=s=>document.querySelector(s),all=s=>Array.from(document.querySelectorAll(s));
+const html=document.documentElement,theme=$('#theme');
+const setMode=dark=>{
+ html.dataset.theme=dark?'dark':'light';
+ theme.setAttribute('aria-label',dark?'切换至浅色':'切换至深色');
+ theme.innerHTML=dark?$('#sun').innerHTML:$('#moon').innerHTML;
+};
+setMode(html.dataset.theme==='dark');
+theme.onclick=()=>{setMode(html.dataset.theme!=='dark');try{localStorage.setItem('notes-theme',html.dataset.theme)}catch{}};
+const menu=$('dialog');
+$('#directory').onclick=()=>menu.showModal();
+menu.onclick=e=>{if(e.target.closest('a,button')||e.target===menu)menu.close()};
+const links=all('.toc a'),heads=all('section'),meter=$('#meter');
+function progress(){
+ const range=Math.max(1,html.scrollHeight-innerHeight);
+ meter.style.width=(Math.min(scrollY/range,1)*100)+'%';
+ let mark=heads.filter(s=>s.getBoundingClientRect().top<145).pop()||heads[0];
+ if(scrollY>=range-2)mark=heads[heads.length-1];
+ links.forEach(a=>{if(a.hash==='#'+mark.id)a.setAttribute('aria-current','true');else a.removeAttribute('aria-current')});
+}
+addEventListener('scroll',progress,{passive:true});addEventListener('resize',progress);progress();
+all('.download').forEach(a=>a.onclick=e=>{
+ const md=$('#notetext').textContent;
+ const href=URL.createObjectURL(new Blob([md],{type:'text/markdown;charset=utf-8'}));
+ a.href=href;setTimeout(()=>URL.revokeObjectURL(href),2500)
+});
+all('.print').forEach(b=>b.onclick=()=>{menu.close();window.print()});
+function assess({inventory,weekly,fallback}){
+ const blocking=[],gaps=[];
+ if(weekly==='active')blocking.push('模型 B 的周训练还在读取旧版');
+ if(fallback==='active')blocking.push('补算或回滚仍需旧版持续供数');
+ if(inventory!=='done')gaps.push('补全模型、任务和实验清单');
+ if(weekly==='unknown')gaps.push('等到周训练实际执行，核对新版读取与旧版停读记录');
+ if(fallback==='unknown')gaps.push('确认补算和回滚是否还要使用旧版');
+ const followup=gaps.length?'还需'+gaps.join('，并')+'。':'';
+ if(blocking.length)return ['stop','不能停产',blocking.join('，')+'。'+followup];
+ if(gaps.length)return ['wait','证据不足',followup];
+ return ['ready','可提交停产评审','清单已查全，周训练已在完整运行周期内验证切换，补算与回滚也无需旧版持续供数。历史数据是否保留仍要单独评估。'];
+}
+const decide=$('#decision'),answer=$('#recommend');
+const groups=all('#decision .compare');
+let selection={};
+function renderReview(){
+ groups.forEach(group=>group.querySelectorAll('button').forEach(button=>{
+  button.setAttribute('aria-pressed',String(button.dataset.choice===selection[group.id]));
+ }));
+ const [state,title,note]=assess(selection);
+ answer.dataset.state=state;
+ answer.querySelector('strong').textContent=title;
+ answer.querySelector('p').textContent=note;
+ progress();
+}
+function resetReview(){selection={inventory:'done',weekly:'unknown',fallback:'done'};renderReview()}
+groups.forEach(group=>group.querySelectorAll('button').forEach(button=>{
+ button.onclick=()=>{selection[group.id]=button.dataset.choice;renderReview()};
+}));
+decide.querySelector('.reset').onclick=resetReview;
+decide.hidden=false;resetReview();
+</script>
+</body></html>
