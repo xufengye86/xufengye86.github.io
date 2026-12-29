@@ -73,15 +73,77 @@ body:has(dialog[open]){overflow:hidden}.visually{position:absolute;width:1px;hei
 @media(max-width:365px){.brand{gap:4px;font-size:.94rem}.brand svg{width:25px}nav{gap:10px}#case td,#case th{padding:8px 3px}.foot{flex-wrap:wrap;gap:16px}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 @media print{header,aside,dialog,.art,.choices,.bar,footer{display:none!important}.wrap,.hero .wrap,main.wrap{display:block;min-height:0;width:auto;padding:0}.hero{background:transparent;border:0}article h2,h1{break-after:avoid}pre{white-space:pre-wrap;overflow-wrap:anywhere}body,html,body *{color:#121f31!important;background:white!important}article{font-size:11pt}.hero h1{font-size:22pt}.outcome[hidden]{display:block!important}.outcome{padding:8px}section+section{margin-top:10px!important;padding-top:15px!important}.outcome,tr,blockquote{break-inside:avoid}table{font-size:10pt}}
+.series{display:flex;align-items:stretch;gap:35px;font-size:.94rem;min-height:53px}
+.series a{display:flex;align-items:center;gap:10px;padding:10px 1px;border-bottom:3px solid transparent;line-height:1.55;color:var(--hint)}
+.series a[aria-current=page],.series a:hover{color:var(--blue);border-color:var(--blue)}
+.series a[aria-current=page]{font-weight:650}
+.series b{font-weight:500;font-size:.8rem}
+.hero{border-top:1px solid var(--rule)}
+nav.series span{white-space:nowrap}
+.related{margin-top:50px;border-top:1px solid var(--line);padding-top:28px}
+.related small{display:block;font-size:.92rem;color:var(--hint);margin-bottom:5px}
+.related a{font-weight:650;font-size:1.15rem;line-height:1.48}
+.lab{border:1px solid var(--line);border-radius:14px;background:var(--paper);padding:22px 25px;margin:22px 0 26px;font-size:.97rem;font-variant-numeric:tabular-nums}
+.labhead,.compare{display:flex;align-items:center;justify-content:space-between;gap:8px}.labhead{color:var(--ink);font-size:1.02rem;font-weight:650}.labhead button{font-weight:500;font-size:.9rem}
+.reset{color:var(--blue);text-decoration:underline;text-underline-offset:4px;padding:4px}
+.timecontrol{display:grid;position:relative;padding:12px 0 17px;gap:3px}
+#now{font-weight:680;color:var(--blue);text-align:center;font-size:1.55rem;letter-spacing:.025em;line-height:1.45}
+#moment{accent-color:#295eee;cursor:pointer;width:100%;height:30px;margin:0;outline-offset:4px}
+.ticks{display:flex;color:var(--hint);justify-content:space-between;line-height:1.4;font-size:.84rem}
+.ticks span:nth-child(2){color:var(--blue);font-weight:650}
+.figures{display:grid;grid-template-columns:1fr 1fr;background:var(--soft);padding:17px 2px;border-radius:9px}
+.figures>div{display:grid;text-align:center}.figures>div+div{border-left:1px solid var(--line)}
+.figures span{font-size:.93rem;color:var(--body)}
+.figures strong{font-size:1.45rem;line-height:1.6;color:var(--blue)}.figures small{font-size:.88rem;color:var(--hint)}
+.lab p{margin:14px 0 0;font-size:.96rem;line-height:1.75}
+.compare{border:1px solid var(--line);border-radius:8px;padding:3px;background:var(--faint);gap:3px}
+.compare button{color:var(--hint);border-radius:6px;padding:4px 13px}.compare button[aria-pressed=true]{color:white;background:#255ce2}
+.matrix{display:grid;grid-template-columns:3em repeat(var(--n),minmax(0,1fr));gap:7px;margin-top:12px}
+.matrix span{padding:7px 2px;text-align:center;line-height:1.6;border-radius:6px;font-weight:620;align-content:center}
+.matrix .colname,.matrix .rowname{color:var(--hint);font-size:.9rem;font-weight:500}
+.matrix .match{color:var(--blue);background:var(--soft);border:1px solid var(--blue)}
+.matrix .different{background:#fff4dd;color:#894208;border:1px solid #f1d49b}
+[data-theme=dark] .matrix .different{background:#492f1d;color:#ffd794;border-color:#8c6037}
+.matrix .empty{font-size:.88rem;font-weight:400;background:var(--faint);color:var(--hint);border:1px dashed var(--line)}
+#time table{white-space:nowrap}
+#time td:nth-child(1){color:var(--blue);font-weight:650}
+#time tr:last-child td{background:var(--faint);font-weight:600}
+#time td:nth-child(2),#time td:nth-child(3){font-family:ui-monospace,SFMono-Regular,Consolas,monospace}
+#features td:first-child,#pair td:first-child,#reconcile td:first-child{width:24%;font-weight:600;color:var(--ink)}
+#evidence th:first-child{width:26%}
+table{line-height:1.62}
+@media(max-width:820px){.series{gap:24px;min-height:44px;font-size:.91rem}.series a{gap:7px}}
+@media(max-width:650px){
+ .lab{padding:16px 14px}.series{gap:24px;justify-content:space-between;font-size:.89rem}.series b{display:none}
+ .series a{padding:11px 1px 9px}.labhead{font-size:.96rem}
+ .compare button{padding:5px 10px;font-size:.87rem}.figures span{font-size:.83rem}.figures strong{font-size:1.25rem}
+ .matrix{font-size:.92rem;gap:5px;grid-template-columns:2.4em repeat(var(--n),minmax(0,1fr))}
+ .matrix .colname,.matrix .rowname,.matrix .empty{font-size:.83rem}
+ .lab p{font-size:.94rem}.labhead{flex-wrap:wrap}
+ #time table{font-size:.86rem}#time th,#time td{padding:11px 6px}
+ #features th,#features td,#evidence th,#evidence td,#reconcile th,#reconcile td{padding:11px 8px}
+ #features td:first-child,#reconcile td:first-child{width:22%}#evidence th:first-child{width:27%}
+ #evidence table{table-layout:fixed}
+ .series .part{display:none}
+ .art svg{max-width:256px}
+}
+@media(max-width:390px){.series{gap:6px}.series a{font-size:.84rem}.lab{padding:14px 11px}
+ #time table{font-size:.795rem}#time th,#time td{padding:10px 4px}
+ .figures span{font-size:.8rem}.compare button{padding:5px 8px}
+ .labhead strong{font-size:.9rem}.matrix span{font-size:.87rem}
+}
+@media(max-width:354px){nav:not(.series) button#directory span{display:none}.series a{font-size:.81rem}}
+@media print{.series,.related,.lab{display:none!important}#time table{white-space:normal}}
 </style>
 <noscript><style>nav,.print,#copy{display:none}.outcome+.outcome{border-top:1px solid var(--line)}</style></noscript>
 </head>
 <body id="top">
 <header><div class="wrap">
 <a href="#top" class="brand"><svg viewBox="0 0 40 40" fill="none" aria-hidden="true"><path d="M3 9 17 14v21L3 30Z" fill="currentColor"/><path d="M37 9 23 14v21l14-5Z" fill="currentColor"/><path d="M20 29V11L9 6v4" stroke="currentColor" stroke-width="2.1" stroke-linejoin="round"/><path d="M20 11 32 4v5" stroke="currentColor" stroke-width="2.1" stroke-linejoin="round"/></svg>Elina 的数据治理集合</a>
-<nav aria-label="阅读工具"><button id="directory" aria-haspopup="dialog"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5h13M8 12h13M8 19h13M3 5h.7M3 12h.7M3 19h.7"/></svg><span><span class="long">文章</span>目录</span></button><div class="divider"></div>
+<nav aria-label="阅读工具"><button id="directory" aria-label="文章目录" aria-haspopup="dialog"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5h13M8 12h13M8 19h13M3 5h.7M3 12h.7M3 19h.7"/></svg><span><span class="long">文章</span>目录</span></button><div class="divider"></div>
 <button class="round" id="theme" aria-label="切换至深色"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 13A9 9 0 0 1 11 3a9 9 0 1 0 10 10Z"/></svg></button></nav>
 </div><div id="meter"></div></header>
+<nav class="wrap series" aria-label="合集文章"><a href="#top" aria-current="page"><b>第一篇</b><span>智能问数与 ChatBI</span></a><a href="./feature-consistency/" ><b>第二篇</b><span>广告特征一致性</span></a></nav>
 <div class="hero"><div class="wrap">
 <div><div class="kicker">数据分析<i></i>ChatBI</div>
 <h1><span>SQL</span> 跑通了，<br>为什么结果还会错？</h1>
@@ -238,7 +300,7 @@ body:has(dialog[open]){overflow:hidden}.visually{position:absolute;width:1px;hei
 <li><strong>按什么规则算？</strong> 语义层保存指标口径和数据映射，查询程序负责落实这些约束。</li>
 <li><strong>怎样证明算对了？</strong> 对照原始计数，改变条件做反例测试。遇到两种都说得通的解释，先追问。</li>
 </ul>
-</section></article>
+</section><div class="related"><small>第二篇 · 广告特征一致性</small><a href="./feature-consistency/">近十分钟的点击，算两次还是三次？</a></div></article>
 </main>
 <footer class="wrap foot"><span>Elina 的数据治理集合 · 数据分析</span><a href="#top">回到顶部</a></footer>
 <dialog aria-labelledby="menu-title"><div class="tochead"><span id="menu-title">文章目录</span><button class="round" aria-label="关闭目录"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5l14 14M5 19 19 5"/></svg></button></div><div class="toc"><a href="#case">同一组数据，三个点击率</a><a href="#chatbi">智能问数和 ChatBI</a><a href="#model">本体与语义层</a><a href="#sql">从一句话到一条查询</a><a href="#test">怎样验证问数更准了</a><a href="#review">复习要点</a></div><div class="tools"><a class="download" href="./chatbi.md" download="智能问数、ChatBI与本体语义层.md"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-4-4 4 4 4-4m-13 5v3a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-3"/></svg>下载 Markdown</a><button class="print"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8V3h12v5M6 17H3V9h18v8h-3M6 14h12v7H6zM17.5 11.5h.1"/></svg>打印或存为 PDF</button></div></dialog>

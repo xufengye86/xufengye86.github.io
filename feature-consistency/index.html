@@ -1,0 +1,581 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>近十分钟的点击，算两次还是三次？｜广告特征一致性、动态行为特征与过程特征 · Elina 的数据治理集合</title>
+<meta name="description" content="同一次广告请求，线上模型读到 2 次点击，训练样本却写着 3 次。顺着多出来的那次点击，区分动态行为特征和过程特征。">
+<meta name="author" content="Elina">
+<meta property="og:title" content="近十分钟的点击，算两次还是三次？">
+<meta property="og:description" content="同一次广告请求，线上模型读到 2 次点击，训练样本却写着 3 次。顺着多出来的那次点击，区分动态行为特征和过程特征。">
+<meta property="og:type" content="article">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40' fill='none' aria-hidden='true'><path d='M3 9 17 14v21L3 30Z' fill='royalblue'/><path d='M37 9 23 14v21l14-5Z' fill='royalblue'/><path d='M20 29V11L9 6v4' stroke='royalblue' stroke-width='2.1' stroke-linejoin='round'/><path d='M20 11 32 4v5' stroke='royalblue' stroke-width='2.1' stroke-linejoin='round'/></svg>">
+<script>try{document.documentElement.dataset.theme=localStorage.getItem('notes-theme')||'light'}catch{}</script>
+<style>:root{--paper:#fff;--ink:#172744;--body:#2b3b54;--hint:#5b6b81;--line:#dce5ef;--blue:#2358d6;--soft:#f1f6ff;--faint:#f6f8fc;--rule:#e5edfa;--bar:#fffefa;--grid:#9ab6e7;--code:#eef3f9;--cover:#f4f8ff;color-scheme:light}
+[data-theme=dark]{--paper:#111b2b;--ink:#f0f5ff;--body:#d3dfed;--hint:#a8bbd4;--line:#344762;--blue:#94bcff;--soft:#1b3050;--faint:#172639;--rule:#293b54;--grid:#5176ae;--code:#1d314b;--cover:#14243f;color-scheme:dark}
+*{box-sizing:border-box}
+html{scroll-padding-top:95px;scroll-behavior:smooth}
+body{margin:0;color:var(--body);background:var(--paper);font:1rem/1.9 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;-webkit-font-smoothing:antialiased}
+button,a{font:inherit;touch-action:manipulation;color:inherit}button{cursor:pointer;display:inline-flex;justify-content:center;align-items:center;gap:8px;padding:0;border:none;background:none}a{text-decoration:none}a:focus-visible,button:focus-visible{outline:3px solid var(--blue);outline-offset:4px}
+.wrap{width:min(1104px,89%);margin:auto}
+header{position:sticky;z-index:10;top:0;background:var(--paper);border-bottom:1px solid var(--line)}
+header .wrap,nav,.brand,.meta,.meta span,.tools,.tools a,.foot,.bar,.icontext{display:flex;align-items:center}
+header .wrap,.foot,.bar{justify-content:space-between}header .wrap{height:70px}
+.brand{gap:11px;color:var(--ink);font-size:1.17rem;font-weight:700;letter-spacing:.025em}
+.brand svg{width:37px;height:39px;color:var(--blue)}
+nav{gap:26px;font-size:.94rem}nav button{height:42px;color:var(--ink)}nav button:hover,.tools a:hover,.tools button:hover,footer a:hover{color:var(--blue)}
+.icon{width:19px;height:19px;flex-shrink:0}.round{width:38px;border-radius:50%}.round:hover{background:var(--soft)}
+.divider{height:17px;border-left:1px solid var(--line);margin:0 -9px 0 -5px}
+#meter{bottom:-1px;left:0;position:absolute;height:2px;background:var(--blue);width:0}
+.hero{position:relative;overflow:hidden;background:var(--cover);border-bottom:1px solid var(--rule)}
+.hero .wrap{display:grid;grid-template-columns:1.35fr 1fr;align-items:center;position:relative;min-height:400px;padding:44px 0 46px}
+.kicker{display:flex;align-items:center;gap:13px;color:var(--blue);font-size:.9rem;font-weight:600;letter-spacing:.05em}
+.kicker:before{content:"";width:27px;border-top:3px solid currentColor}.kicker i{width:3px;height:3px;border-radius:6px;background:var(--blue)}
+h1,h2,h3,strong{color:var(--ink);font-weight:700}h1{line-height:1.23;margin:16px 0 18px;font-size:clamp(2.45rem,4vw,3.32rem);letter-spacing:-.025em}h1 span{font-family:Arial,sans-serif;letter-spacing:-.045em}
+.intro{max-width:30em;margin:0;font-size:1.08rem;color:var(--body);line-height:1.82;letter-spacing:.008em}
+.meta{font-size:.88rem;gap:23px;color:var(--hint);margin-top:22px;font-variant-numeric:tabular-nums}
+.meta span{gap:7px}.meta svg{width:16px;height:16px}
+.art{position:relative;display:grid;place-items:center;margin-left:4%}.art:before{content:"";position:absolute;inset:-15% -25%;background:radial-gradient(var(--grid) .88px,transparent 1px) 0 0/17px 17px;mask-image:radial-gradient(ellipse,#000 8%,transparent 70%);opacity:.66}.art svg{position:relative;width:100%;max-width:439px}
+main.wrap{display:grid;grid-template-columns:230px minmax(0,756px);gap:clamp(40px,6vw,87px);padding-top:54px;padding-bottom:70px}
+aside{align-self:start;position:sticky;top:112px}
+.tochead{display:flex;align-items:center;gap:9px;font-weight:650;font-size:1rem;color:var(--ink);margin-bottom:16px}
+.toc a{display:block;color:var(--hint);padding:8px 0 8px 18px;border-left:2px solid var(--line);font-size:.92rem;line-height:1.6}
+.toc a:hover,.toc a[aria-current=true]{color:var(--blue);background:linear-gradient(90deg,var(--soft),transparent);border-color:var(--blue)}
+.toc a[aria-current=true]{font-weight:600}
+.tools{border-top:1px solid var(--line);margin:24px 0 0;padding-top:19px;display:grid;justify-items:start;gap:11px;font-size:.91rem;color:var(--hint)}
+.tools a,.tools button{gap:9px}.tools svg{width:17px}
+article{min-width:0;font-size:1.075rem;letter-spacing:.009em}article h2{font-size:1.62rem;letter-spacing:-.015em;line-height:1.5;margin:0 0 19px}article p{margin:0 0 18px}
+article h3{font-size:1.1rem;margin:22px 0 6px}
+article section + section{margin-top:43px;padding-top:39px;border-top:1px solid var(--line)}
+article a{color:var(--blue);text-decoration:underline;text-decoration-color:color-mix(in srgb,var(--blue),transparent 60%);text-underline-offset:4px}
+article a:hover{text-decoration-color:currentColor}ul{padding-left:1.28em}li{margin-bottom:12px}li::marker{color:var(--blue)}
+table{width:100%;overflow:hidden;border-collapse:separate;border-spacing:0;border:1px solid var(--line);border-radius:11px;font-size:.973rem;line-height:1.73;margin:22px 0;font-variant-numeric:tabular-nums}
+th,td{padding:12px 17px;vertical-align:top}th{background:var(--soft);color:var(--ink);font-weight:620}td{border-top:1px solid var(--line)}
+#model td:first-child{width:25%;color:var(--ink);font-weight:600}#test td:first-child{width:42%}#case td:first-child{font-weight:650}
+blockquote{margin:25px 0 0;border-left:3px solid var(--blue);padding:11px 18px;background:var(--soft);color:var(--ink);font-size:1.01rem}
+blockquote p{margin:0}blockquote+p{margin-top:20px}
+.calc{margin:16px 0 26px;border:1px solid var(--line);border-radius:13px;overflow:hidden}
+.calc .choices{display:grid;grid-template-columns:repeat(3,1fr);border-bottom:1px solid var(--line);background:var(--faint)}
+.choices button{font-size:1.25rem;font-weight:650;padding:9px 2px;color:var(--hint);font-variant-numeric:tabular-nums}
+.choices button:focus-visible{outline-offset:-4px}.choices button+button{border-left:1px solid var(--line)}
+.choices button:hover{background:var(--soft);color:var(--blue)}
+.choices button[aria-pressed=true]{color:white;background:#285de4}
+.outcome{padding:20px 24px 22px}.outcome h3{margin-top:0}.outcome p{margin:0;font-size:1rem}
+.bar{background:#213753;padding:8px 20px;color:#d1defc;font: .86rem/1.7 ui-monospace,monospace}.bar button{font: .88rem/1.7 sans-serif;padding:4px 0}.bar button:hover{text-decoration:underline}.bar .icon{width:16px}
+.sql{overflow:hidden;margin:22px 0;border-radius:11px}pre{overflow:auto;background:#15283f;color:#eef4ff;margin:0;padding:20px;font: .91rem/1.83 ui-monospace,SFMono-Regular,Consolas,monospace;letter-spacing:0}code{font:inherit}.kw{color:#8cc9ff}.str{color:#ffce8b}
+.foot{border-top:1px solid var(--line);font-size:.92rem;padding:24px 0 42px;color:var(--hint)}.foot a{color:var(--blue)}
+dialog{background:var(--paper);color:var(--body);border:1px solid var(--line);border-radius:16px;box-shadow:0 15px 80px #08244426;width:min(92vw,400px);padding:24px}dialog::backdrop{background:#071f4180}dialog .tochead{justify-content:space-between;margin:0 0 12px;font-size:1.12rem}
+body:has(dialog[open]){overflow:hidden}.visually{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+[hidden]{display:none!important}
+@media(max-width:1000px){.hero .wrap{grid-template-columns:1.25fr 1fr;min-height:0}.hero h1{font-size:clamp(2rem,4.3vw,2.65rem)}.intro{font-size:1rem}.art{margin-left:0}main.wrap{grid-template-columns:195px minmax(0,1fr);gap:35px}.toc a{font-size:.875rem;padding-left:12px}article{font-size:1.025rem}td,th{padding:11px 12px}}
+@media(max-width:820px){aside{display:none}main.wrap{display:block;padding-top:36px;max-width:700px}header .wrap{height:62px}nav{gap:19px}.brand{font-size:1.05rem;gap:8px}.brand svg{width:31px}.hero .wrap{padding:40px 0}.hero h1{font-size:clamp(1.9rem,4.6vw,2.5rem)}.meta{margin-top:16px;gap:16px;font-size:.82rem}.intro{font-size:1rem}article h2{font-size:1.38rem}.divider{display:none}html{scroll-padding-top:77px}}
+@media(max-width:650px){.wrap{width:89%}.hero .wrap{display:block;padding:31px 0 27px}.hero h1{font-size:clamp(1.83rem,7.85vw,2.48rem);margin:13px 0;line-height:1.3}.art{width:min(73vw,278px);margin:13px auto -8px}.meta{margin-top:15px}.kicker{font-size:.83rem}.intro{font-size:.97rem;line-height:1.8}.brand{font-size:1rem}nav{gap:13px;font-size:.9rem}nav .long{display:none}.round{width:26px}main.wrap{padding:30px 0}article h2{font-size:1.32rem;margin-bottom:14px}article{font-size:1rem}article section+section{margin-top:31px;padding-top:30px}th,td{padding:10px 9px}table{border-radius:8px;font-size:.9rem}#case table{font-size:clamp(.78rem,3.4vw,.93rem);letter-spacing:0}#case td,#case th{padding:10px 5px}#case td:nth-child(2){max-width:6.5em}#model td:first-child{width:27%}.outcome{padding:15px}.outcome h3{font-size:1rem}.choices button{font-size:1.08rem}blockquote{font-size:.98rem}pre{font-size:.82rem;padding:14px}.foot{font-size:.83rem}}
+@media(max-width:365px){.brand{gap:4px;font-size:.94rem}.brand svg{width:25px}nav{gap:10px}#case td,#case th{padding:8px 3px}.foot{flex-wrap:wrap;gap:16px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+@media print{header,aside,dialog,.art,.choices,.bar,footer{display:none!important}.wrap,.hero .wrap,main.wrap{display:block;min-height:0;width:auto;padding:0}.hero{background:transparent;border:0}article h2,h1{break-after:avoid}pre{white-space:pre-wrap;overflow-wrap:anywhere}body,html,body *{color:#121f31!important;background:white!important}article{font-size:11pt}.hero h1{font-size:22pt}.outcome[hidden]{display:block!important}.outcome{padding:8px}section+section{margin-top:10px!important;padding-top:15px!important}.outcome,tr,blockquote{break-inside:avoid}table{font-size:10pt}}
+.series{display:flex;align-items:stretch;gap:35px;font-size:.94rem;min-height:53px}
+.series a{display:flex;align-items:center;gap:10px;padding:10px 1px;border-bottom:3px solid transparent;line-height:1.55;color:var(--hint)}
+.series a[aria-current=page],.series a:hover{color:var(--blue);border-color:var(--blue)}
+.series a[aria-current=page]{font-weight:650}
+.series b{font-weight:500;font-size:.8rem}
+.hero{border-top:1px solid var(--rule)}
+nav.series span{white-space:nowrap}
+.related{margin-top:50px;border-top:1px solid var(--line);padding-top:28px}
+.related small{display:block;font-size:.92rem;color:var(--hint);margin-bottom:5px}
+.related a{font-weight:650;font-size:1.15rem;line-height:1.48}
+.lab{border:1px solid var(--line);border-radius:14px;background:var(--paper);padding:22px 25px;margin:22px 0 26px;font-size:.97rem;font-variant-numeric:tabular-nums}
+.labhead,.compare{display:flex;align-items:center;justify-content:space-between;gap:8px}.labhead{color:var(--ink);font-size:1.02rem;font-weight:650}.labhead button{font-weight:500;font-size:.9rem}
+.reset{color:var(--blue);text-decoration:underline;text-underline-offset:4px;padding:4px}
+.timecontrol{display:grid;position:relative;padding:12px 0 17px;gap:3px}
+#now{font-weight:680;color:var(--blue);text-align:center;font-size:1.55rem;letter-spacing:.025em;line-height:1.45}
+#moment{accent-color:#295eee;cursor:pointer;width:100%;height:30px;margin:0;outline-offset:4px}
+.ticks{display:flex;color:var(--hint);justify-content:space-between;line-height:1.4;font-size:.84rem}
+.ticks span:nth-child(2){color:var(--blue);font-weight:650}
+.figures{display:grid;grid-template-columns:1fr 1fr;background:var(--soft);padding:17px 2px;border-radius:9px}
+.figures>div{display:grid;text-align:center}.figures>div+div{border-left:1px solid var(--line)}
+.figures span{font-size:.93rem;color:var(--body)}
+.figures strong{font-size:1.45rem;line-height:1.6;color:var(--blue)}.figures small{font-size:.88rem;color:var(--hint)}
+.lab p{margin:14px 0 0;font-size:.96rem;line-height:1.75}
+.compare{border:1px solid var(--line);border-radius:8px;padding:3px;background:var(--faint);gap:3px}
+.compare button{color:var(--hint);border-radius:6px;padding:4px 13px}.compare button[aria-pressed=true]{color:white;background:#255ce2}
+.matrix{display:grid;grid-template-columns:3em repeat(var(--n),minmax(0,1fr));gap:7px;margin-top:12px}
+.matrix span{padding:7px 2px;text-align:center;line-height:1.6;border-radius:6px;font-weight:620;align-content:center}
+.matrix .colname,.matrix .rowname{color:var(--hint);font-size:.9rem;font-weight:500}
+.matrix .match{color:var(--blue);background:var(--soft);border:1px solid var(--blue)}
+.matrix .different{background:#fff4dd;color:#894208;border:1px solid #f1d49b}
+[data-theme=dark] .matrix .different{background:#492f1d;color:#ffd794;border-color:#8c6037}
+.matrix .empty{font-size:.88rem;font-weight:400;background:var(--faint);color:var(--hint);border:1px dashed var(--line)}
+#time table{white-space:nowrap}
+#time td:nth-child(1){color:var(--blue);font-weight:650}
+#time tr:last-child td{background:var(--faint);font-weight:600}
+#time td:nth-child(2),#time td:nth-child(3){font-family:ui-monospace,SFMono-Regular,Consolas,monospace}
+#features td:first-child,#pair td:first-child,#reconcile td:first-child{width:24%;font-weight:600;color:var(--ink)}
+#evidence th:first-child{width:26%}
+table{line-height:1.62}
+@media(max-width:820px){.series{gap:24px;min-height:44px;font-size:.91rem}.series a{gap:7px}}
+@media(max-width:650px){
+ .lab{padding:16px 14px}.series{gap:24px;justify-content:space-between;font-size:.89rem}.series b{display:none}
+ .series a{padding:11px 1px 9px}.labhead{font-size:.96rem}
+ .compare button{padding:5px 10px;font-size:.87rem}.figures span{font-size:.83rem}.figures strong{font-size:1.25rem}
+ .matrix{font-size:.92rem;gap:5px;grid-template-columns:2.4em repeat(var(--n),minmax(0,1fr))}
+ .matrix .colname,.matrix .rowname,.matrix .empty{font-size:.83rem}
+ .lab p{font-size:.94rem}.labhead{flex-wrap:wrap}
+ #time table{font-size:.86rem}#time th,#time td{padding:11px 6px}
+ #features th,#features td,#evidence th,#evidence td,#reconcile th,#reconcile td{padding:11px 8px}
+ #features td:first-child,#reconcile td:first-child{width:22%}#evidence th:first-child{width:27%}
+ #evidence table{table-layout:fixed}
+ .series .part{display:none}
+ .art svg{max-width:256px}
+}
+@media(max-width:390px){.series{gap:6px}.series a{font-size:.84rem}.lab{padding:14px 11px}
+ #time table{font-size:.795rem}#time th,#time td{padding:10px 4px}
+ .figures span{font-size:.8rem}.compare button{padding:5px 8px}
+ .labhead strong{font-size:.9rem}.matrix span{font-size:.87rem}
+}
+@media(max-width:354px){nav:not(.series) button#directory span{display:none}.series a{font-size:.81rem}}
+@media print{.series,.related,.lab{display:none!important}#time table{white-space:normal}}
+</style>
+<noscript><style>nav,.print,#copy{display:none}.outcome+.outcome{border-top:1px solid var(--line)}</style></noscript>
+</head>
+<body id="top">
+<header><div class="wrap">
+<a href="#top" class="brand"><svg viewBox="0 0 40 40" fill="none" aria-hidden="true"><path d="M3 9 17 14v21L3 30Z" fill="currentColor"/><path d="M37 9 23 14v21l14-5Z" fill="currentColor"/><path d="M20 29V11L9 6v4" stroke="currentColor" stroke-width="2.1" stroke-linejoin="round"/><path d="M20 11 32 4v5" stroke="currentColor" stroke-width="2.1" stroke-linejoin="round"/></svg>Elina 的数据治理集合</a>
+<nav aria-label="阅读工具"><button id="directory" aria-label="文章目录" aria-haspopup="dialog"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5h13M8 12h13M8 19h13M3 5h.7M3 12h.7M3 19h.7"/></svg><span><span class="long">文章</span>目录</span></button><div class="divider"></div>
+<button class="round" id="theme" aria-label="切换至深色"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 13A9 9 0 0 1 11 3a9 9 0 1 0 10 10Z"/></svg></button></nav>
+</div><div id="meter"></div></header>
+<nav class="wrap series" aria-label="合集文章"><a href="../" ><b>第一篇</b><span>智能问数与 ChatBI</span></a><a href="#top" aria-current="page"><b>第二篇</b><span>广告特征一致性</span></a></nav>
+<div class="hero"><div class="wrap">
+<div><div class="kicker">广告特征一致性<i></i>动态行为与过程特征</div>
+<h1>近十分钟的点击，<br>算两次还是三次？</h1>
+<p class="intro">同一次广告请求，线上模型读到 2 次点击，训练样本却写着 3 次。顺着多出来的那次点击，区分动态行为特征和过程特征。</p>
+<div class="meta"><span><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><time datetime="2026-12-29">2026 年 12 月 29 日</time></span><span><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></svg>约 8 分钟</span></div>
+</div>
+<div class="art"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 460 336" fill="none" role="img" aria-labelledby="diagram">
+<title id="diagram">十点十分的时钟与两条记录轨迹。第三个点在两条轨迹上出现的时间不同。</title>
+<defs>
+ <linearGradient id="rim" x2=".65" y2="1"><stop stop-color="#71ACFF"/><stop offset=".45" stop-color="#2967ff"/><stop offset="1" stop-color="#1642c5"/></linearGradient>
+ <linearGradient id="face" x2=".73" y2="1"><stop stop-color="white"/><stop offset="1" stop-color="#e4f1ff"/></linearGradient>
+ <linearGradient id="base" x1="0" x2=".9" y2=".9"><stop stop-color="#82b4ff"/><stop offset="1" stop-color="#2460ed"/></linearGradient>
+ <filter id="soft" x="-50%" y="-100%" width="200%" height="300%"><feGaussianBlur stdDeviation="8"/></filter>
+</defs>
+<g stroke="#80a5ec" stroke-width="1.2"><path stroke-dasharray="3 5" d="M22 174l167-84m139-32 93 42v96l-233 116-156-72M35 184v-61l104-47m195 203 101-51v-77"/><path d="M31 98l74-36h28m180-33 76 36v52m-63 182 73-35h19"/>
+<g fill="#fff"><circle cx="31" cy="98" r="4"/><circle cx="389" cy="117" r="4"/><circle cx="418" cy="264" r="4"/><circle cx="133" cy="62" r="3"/></g>
+<path stroke="#3265eb" stroke-width="1.8" d="M71 270h14m-7-7v14M340 86h16m-8-8v16M83 112h10m-5-5v10m332 11h14m-7-7v14M147 25h10m-5-5v10"/>
+</g>
+<path d="M38 219 253 117 429 201 199 310Z" fill="#6290e6" opacity=".26" filter="url(#soft)"/>
+<g stroke="#2455d5" stroke-linejoin="round" stroke-width="1.6">
+ <path d="M31 196 201 277 427 169V189L201 299 31 217Z" fill="url(#base)"/>
+ <path d="M201 277 427 169V189L201 299Z" fill="#2153dc"/>
+ <path d="M31 196 256 89 427 169 201 277Z" fill="url(#face)"/>
+</g>
+<path d="M42 196 256 94 416 169 201 272Z" stroke="#aacbfb"/>
+<path d="M51 215l43 21m72 35 16 8" stroke="#cadfff" stroke-width="2.5" stroke-linecap="round"/>
+<g stroke="#bae0ff" stroke-width="5" stroke-linecap="round"><path d="M384 199h.1m10-5h.1m10-5h.1"/></g>
+<path d="M76 193 242 113 315 151 151 229Z" fill="#4571d9" opacity=".32" filter="url(#soft)"/>
+<g transform="matrix(.91 -.33 0 1 191 134)">
+ <circle cx="17" cy="9" r="101" fill="url(#rim)" stroke="#214ed3" stroke-width="2"/>
+ <path d="M46 -91 62 -82M-38 94l17 9" stroke="#2b65e3" stroke-width="2"/>
+ <circle r="101" fill="url(#rim)" stroke="#2456df" stroke-width="2"/>
+ <circle r="94" stroke="#87BCFF" stroke-width="1.6"/>
+ <circle r="89" fill="url(#face)" stroke="#1749d0" stroke-width="2"/>
+ <path d="M0 0V-67A67 67 0 0 1 58 -33.5Z" fill="#ddeaff"/>
+ <path d="M0 0V-67A67 67 0 0 1 27 -61Z" fill="#FFC675"/>
+ <g stroke-linecap="round"><path transform="rotate(0)" d="M0 -82v10" stroke="#2452d6" stroke-width="3.7"/><path transform="rotate(6)" d="M0 -82v4" stroke="#89aaf8" stroke-width="1.6"/><path transform="rotate(12)" d="M0 -82v4" stroke="#89aaf8" stroke-width="1.6"/><path transform="rotate(18)" d="M0 -82v4" stroke="#89aaf8" stroke-width="1.6"/><path transform="rotate(24)" d="M0 -82v4" stroke="#89aaf8" stroke-width="1.6"/><path transform="rotate(30)" d="M0 -82v10" stroke="#2452d6" stroke-width="3.7"/><path transform="rotate(36)" d="M0 -82v4" stroke="#89aaf8" stroke-width="1.6"/><path transform="rotate(42)" d="M0 -82v4" stroke="#89aaf8" stroke-width="1.6"/><path transform="rotate(48)" d="M0 -82v4" stroke="#89aaf8" stroke-width="1.6"/><path transform="rotate(54)" d="M0 -82v4" stroke="#89aaf8" stroke-width="1.6"/><path transform="rotate(60)" d="M0 -82v10" stroke="#2452d6" stroke-width="3.7"/><path transform="rotate(66)" d="M0 -82v4" stroke="#89aaf8" stroke-width="1.6"/><path transform="rotate(72)" d="M0 -82v4" stroke="#89aaf8" stroke-width="1.6"/><path transform="rotate(78)" d="M0 -82v4" stroke="#89aaf8" stroke-width="1.6"/><path transform="rotate(84)" d="M0 -82v4" stroke="#89aaf8" stroke-width="1.6"/><path transform="rotate(90)" d="M0 -82v10" stroke="#2452d6" stroke-width="3.7"/><path transform="rotate(96)" d="M0 -82v4" stroke="#89aaf8" stroke-width="1.6"/><path transform="rotate(102)" d="M0 -82v4" stroke="#89aaf8" stroke-width="1.6"/><path transform="rotate(108)" d="M0 -82v4" stroke="#89aaf8" stroke-width="1.6"/><path transform="rotate(114)" d="M0 -82v4" stroke="#89aaf8" stroke-width="1.6"/><path transform="rotate(120)" d="M0 -82v10" stroke="#2452d6" stroke-width="3.7"/><path transform="rotate(126)" d="M0 -82v4" stroke="#89aaf8" stroke-width="1.6"/><path transform="rotate(132)" d="M0 -82v4" stroke="#89aaf8" stroke-width="1.6"/><path transform="rotate(138)" d="M0 -82v4" stroke="#89aaf8" stroke-width="1.6"/><path transform="rotate(144)" d="M0 -82v4" stroke="#89aaf8" stroke-width="1.6"/><path transform="rotate(150)" d="M0 -82v10" stroke="#2452d6" stroke-width="3.7"/><path transform="rotate(156)" d="M0 -82v4" stroke="#89aaf8" stroke-width="1.6"/><path transform="rotate(162)" d="M0 -82v4" stroke="#89aaf8" stroke-width="1.6"/><path transform="rotate(168)" d="M0 -82v4" stroke="#89aaf8" stroke-width="1.6"/><path transform="rotate(174)" d="M0 -82v4" stroke="#89aaf8" stroke-width="1.6"/><path transform="rotate(180)" d="M0 -82v10" stroke="#2452d6" stroke-width="3.7"/><path transform="rotate(186)" d="M0 -82v4" stroke="#89aaf8" stroke-width="1.6"/><path transform="rotate(192)" d="M0 -82v4" stroke="#89aaf8" stroke-width="1.6"/><path transform="rotate(198)" d="M0 -82v4" stroke="#89aaf8" stroke-width="1.6"/><path transform="rotate(204)" d="M0 -82v4" stroke="#89aaf8" stroke-width="1.6"/><path transform="rotate(210)" d="M0 -82v10" stroke="#2452d6" stroke-width="3.7"/><path transform="rotate(216)" d="M0 -82v4" stroke="#89aaf8" stroke-width="1.6"/><path transform="rotate(222)" d="M0 -82v4" stroke="#89aaf8" stroke-width="1.6"/><path transform="rotate(228)" d="M0 -82v4" stroke="#89aaf8" stroke-width="1.6"/><path transform="rotate(234)" d="M0 -82v4" stroke="#89aaf8" stroke-width="1.6"/><path transform="rotate(240)" d="M0 -82v10" stroke="#2452d6" stroke-width="3.7"/><path transform="rotate(246)" d="M0 -82v4" stroke="#89aaf8" stroke-width="1.6"/><path transform="rotate(252)" d="M0 -82v4" stroke="#89aaf8" stroke-width="1.6"/><path transform="rotate(258)" d="M0 -82v4" stroke="#89aaf8" stroke-width="1.6"/><path transform="rotate(264)" d="M0 -82v4" stroke="#89aaf8" stroke-width="1.6"/><path transform="rotate(270)" d="M0 -82v10" stroke="#2452d6" stroke-width="3.7"/><path transform="rotate(276)" d="M0 -82v4" stroke="#89aaf8" stroke-width="1.6"/><path transform="rotate(282)" d="M0 -82v4" stroke="#89aaf8" stroke-width="1.6"/><path transform="rotate(288)" d="M0 -82v4" stroke="#89aaf8" stroke-width="1.6"/><path transform="rotate(294)" d="M0 -82v4" stroke="#89aaf8" stroke-width="1.6"/><path transform="rotate(300)" d="M0 -82v10" stroke="#2452d6" stroke-width="3.7"/><path transform="rotate(306)" d="M0 -82v4" stroke="#89aaf8" stroke-width="1.6"/><path transform="rotate(312)" d="M0 -82v4" stroke="#89aaf8" stroke-width="1.6"/><path transform="rotate(318)" d="M0 -82v4" stroke="#89aaf8" stroke-width="1.6"/><path transform="rotate(324)" d="M0 -82v4" stroke="#89aaf8" stroke-width="1.6"/><path transform="rotate(330)" d="M0 -82v10" stroke="#2452d6" stroke-width="3.7"/><path transform="rotate(336)" d="M0 -82v4" stroke="#89aaf8" stroke-width="1.6"/><path transform="rotate(342)" d="M0 -82v4" stroke="#89aaf8" stroke-width="1.6"/><path transform="rotate(348)" d="M0 -82v4" stroke="#89aaf8" stroke-width="1.6"/><path transform="rotate(354)" d="M0 -82v4" stroke="#89aaf8" stroke-width="1.6"/></g>
+ <path d="M-37 -25 0 0 52 -30" stroke="#10389e" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+ <path d="M-6 12 26 -56" stroke="#ea8316" stroke-width="3.5" stroke-linecap="round"/>
+ <circle r="9.5" fill="#ffb544" stroke="#d36a0c" stroke-width="1.6"/><circle r="3.7" fill="#fff8e3"/>
+</g>
+<g transform="matrix(1 -.48 1 .48 140 231)" stroke-linejoin="round">
+ <path d="M0 0H208M0 38H208" stroke="#86adfb" stroke-width="3"/>
+ <path d="M0 0H133M0 38H177" stroke="#2358de" stroke-width="4"/>
+ <path d="M133 0 177 38" stroke="#dd800c" stroke-width="2.5" stroke-dasharray="5 4"/>
+ <g stroke="#1953df" stroke-width="2.2" fill="#477dfa">
+ <circle cx="19" cy="0" r="9"/><circle cx="19" cy="38" r="9"/><circle cx="76" cy="0" r="9"/><circle cx="76" cy="38" r="9"/>
+ </g><g stroke="white" stroke-width="2"><circle cx="19" cy="0" r="4"/><circle cx="19" cy="38" r="4"/><circle cx="76" cy="0" r="4"/><circle cx="76" cy="38" r="4"/></g>
+ <g fill="#ffb142" stroke="#c56c0f" stroke-width="1.8"><circle cx="133" cy="0" r="10"/><circle cx="177" cy="38" r="10"/></g>
+ <g fill="#fff9e9"><circle cx="133" cy="0" r="4"/><circle cx="177" cy="38" r="4"/></g>
+</g></svg></div>
+</div></div>
+<main class="wrap">
+<aside aria-label="章节导航"><div class="tochead"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5h13M8 12h13M8 19h13M3 5h.7M3 12h.7M3 19h.7"/></svg>文章目录</div><div class="toc"><a href="#time">一次点击，两个时间</a><a href="#features">动态行为与过程特征</a><a href="#pair">先配对，再比较</a><a href="#reconcile">查找第一处差异</a><a href="#evidence">怎样验证原因</a><a href="#checks">修复与验收</a></div><div class="tools"><a class="download" href="./feature-consistency.md" download="广告特征一致性-动态行为特征与过程特征.md"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-4-4 4 4 4-4m-13 5v3a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-3"/></svg>下载 Markdown</a><button class="print"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8V3h12v5M6 17H3V9h18v8h-3M6 14h12v7H6zM17.5 11.5h.1"/></svg>打印或存为 PDF</button></div></aside>
+<article aria-label="近十分钟的点击，算两次还是三次？"><section id="time"><h2>一次点击，两个时间</h2><p>做广告特征一致性治理时，我常把“这个值对不对”拆成两个问题。<strong>用户当时做了什么？模型做决定时，实际拿到了什么？</strong></p>
+<p>假设上午 10:10:00，广告排序模型读取一项特征，统计这位用户近十分钟的有效广告点击次数。窗口从 10:00:00 开始，包含起点，不含 10:10:00。每次点击按事件编号只算一次。下面的时间和数值都是为说明方法构造的例子。</p>
+<table>
+<thead>
+<tr>
+<th style="text-align:left">事件</th>
+<th style="text-align:left">用户点击</th>
+<th style="text-align:left">线上首次可读</th>
+<th style="text-align:left">本次读取</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left">A</td>
+<td style="text-align:left">10:02:00</td>
+<td style="text-align:left">10:02:01</td>
+<td style="text-align:left">已计入</td>
+</tr>
+<tr>
+<td style="text-align:left">B</td>
+<td style="text-align:left">10:06:30</td>
+<td style="text-align:left">10:06:31</td>
+<td style="text-align:left">已计入</td>
+</tr>
+<tr>
+<td style="text-align:left">C</td>
+<td style="text-align:left">10:09:58</td>
+<td style="text-align:left">10:10:03</td>
+<td style="text-align:left">未计入</td>
+</tr>
+</tbody>
+</table>
+<p>第三次点击在模型读取前 2 秒发生，经过 5 秒才体现在这条线上读取路径的特征值里。模型取数时，它还差 3 秒才可见。</p>
+<ul>
+<li><strong>线上推理</strong>读到 A、B，输入为 2。</li>
+<li><strong>离线回算</strong>在数据补齐后只按点击发生时间筛选，A、B、C 都在窗口内，结果为 3。</li>
+<li><strong>还原当时的输入</strong>时，离线还要核对哪些事件在读取时已经可见。按这个约定重算，结果回到 2。</li>
+</ul>
+<div class="lab" id="replay" hidden>
+<div class="labhead"><label for="moment">移动读取时刻</label><button class="reset" type="button">还原示例</button></div>
+<div class="timecontrol">
+<output for="moment" id="now">10:10:00</output>
+<input type="range" aria-label="模拟模型读取时刻" min="-1" max="7" value="0" step="1" id="moment">
+<div class="ticks"><span>10:09:59</span><span>10:10:03</span><span>10:10:07</span></div>
+</div>
+<div class="figures"><div><span>线上实际可读</span><strong id="serveCount">2 次</strong><small id="serveEvents">A、B</small></div><div><span>离线按发生时间回算</span><strong>3 次</strong><small>A、B、C</small></div></div>
+<p id="verdict" aria-live="polite"></p>
+</div><p>如果把读取时刻推迟到 10:10:04，三次点击仍在最近十分钟内，而且都已经可读。假设没有新点击、撤回或缓存差异，两个结果就都变成 3。</p>
+<blockquote>
+<p>做事后行为统计，3 次有依据。要复现这次预测，应该保留模型实际使用的 2 次。判断用哪个数，取决于这张表要回答哪个问题。</p>
+</blockquote>
+</section><section id="features"><h2>动态行为与过程，分别在描述谁？</h2><p><strong>动态行为特征</strong>描述对象在一段时间内做了什么、怎样变化。点击 C 是一次事件。把许多事件按窗口、顺序和间隔组织起来，才得到“近十分钟点击数”“最近一次点击距今多久”“最近点击的广告类别序列”等特征。</p>
+<p><strong>过程特征</strong>描述一件事经历了哪些环节，花了多久，在哪一步改变了状态。把点击发生、特征更新和模型读取串起来，就能算出“从点击到可读耗时 5 秒”，也能判断“这次读取是否赶上更新”。</p>
+<p>同样的区别也适用于广告投放。</p>
+<table>
+<thead>
+<tr>
+<th style="text-align:left">观察对象</th>
+<th style="text-align:left">动态行为特征</th>
+<th style="text-align:left">过程特征</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left">用户</td>
+<td style="text-align:left">最近浏览车型的顺序、点击间隔</td>
+<td style="text-align:left">从首次曝光到留资的时长、中间经过的触点</td>
+</tr>
+<tr>
+<td style="text-align:left">广告主</td>
+<td style="text-align:left">一天调价几次、预算上调幅度</td>
+<td style="text-align:left">预算耗尽后停投多久、补预算后多久恢复</td>
+</tr>
+<tr>
+<td style="text-align:left">广告投放系统</td>
+<td style="text-align:left">某计划近一小时参与竞价的频次</td>
+<td style="text-align:left">候选广告在哪轮被过滤、各阶段耗时</td>
+</tr>
+</tbody>
+</table>
+<p>两类特征可以重叠。关键在于先确定观察对象。对用户来说，点击间隔描述行为节奏，可以为判断兴趣变化提供线索。对特征平台来说，从点击到可读的间隔反映数据更新速度。<strong>后者可以用于排查问题。预测结束后才知道的耗时，不能倒填成当时的模型输入。</strong></p>
+</section><section id="pair"><h2>在一致性项目里，先把两边配对</h2><p>训练时，我们希望模型从过去的广告展示和用户反馈中学习。线上预测时，模型只能使用作出决定前拿到的信息。如果用事后补齐的行为回算预测时的输入特征，模型可能学到线上拿不到的信号。这里要把输入和标签分开。广告展示后，用户有没有点击或购买，本来就需要等一段时间才能知道，这类结果可以作为训练标签。</p>
+<p>我会先查清训练样本从哪来。它可能保留了线上实际使用的输入，也可能从原始事件重新计算。只有第二条路径才适合直接套用上面的晚到例子。第一条路径若也出现 2 和 3，就得先查样本是否配错、记录是否完整、后续是否改写了值。</p>
+<p>再看配对。一次广告请求里可能有多个候选广告，同一条跟踪记录里也可能有多次模型调用。假设第一次调用在 10:10:00 读到 2，重试在 10:10:04 读到 3。如果监控取了第一次调用，训练样本却关联了重试，比较结果同样是“2 对 3”。</p>
+<p><strong>这个反例会改变排查方向。</strong> 两次读取各自都可能正确。把它们配成一对的监控逻辑，才是先要检查的地方。</p>
+<table>
+<thead>
+<tr>
+<th style="text-align:left">核对什么</th>
+<th style="text-align:left">具体要对上的信息</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left">哪一次调用</td>
+<td style="text-align:left">请求标识、业务时间、调用序号、模型及实际版本</td>
+</tr>
+<tr>
+<td style="text-align:left">哪一个对象</td>
+<td style="text-align:left">用户、候选广告、广告位，以及特征属于哪一层</td>
+</tr>
+<tr>
+<td style="text-align:left">哪一项特征</td>
+<td style="text-align:left">原始字段、窗口、去重规则、统计单位、编码版本</td>
+</tr>
+<tr>
+<td style="text-align:left">哪一个阶段</td>
+<td style="text-align:left">原始值、模型输入或监控记录。只比较语义相同的两项</td>
+</tr>
+</tbody>
+</table>
+</section><section id="reconcile"><h2>沿着两条路径找第一处差异</h2><p>在我做的广告特征一致性项目里，排查会从模型两端的差异追溯到原始输入。下面用简单的分档代替真实的模型编码，演示怎样找到第一处能验证的差异。</p>
+<p>假设训练样本要复现第一次调用，并且会单独重算。我们把同一份历史点击记录按事件编号对齐，再分别重放两种取数规则。</p>
+<table>
+<thead>
+<tr>
+<th style="text-align:left">核对阶段</th>
+<th style="text-align:left">线上推理</th>
+<th style="text-align:left">离线训练</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left">按发生时间回看窗口内的历史事件</td>
+<td style="text-align:left">A、B、C</td>
+<td style="text-align:left">A、B、C</td>
+</tr>
+<tr>
+<td style="text-align:left">实际纳入计算的事件</td>
+<td style="text-align:left">A、B</td>
+<td style="text-align:left">A、B、C</td>
+</tr>
+<tr>
+<td style="text-align:left">原始计数</td>
+<td style="text-align:left">2</td>
+<td style="text-align:left">3</td>
+</tr>
+<tr>
+<td style="text-align:left">假设按 1～2 次和 3～5 次分档</td>
+<td style="text-align:left">低频档</td>
+<td style="text-align:left">中频档</td>
+</tr>
+</tbody>
+</table>
+<p>第一行是事后用完整事件做的共同参照。它并不表示线上已经读到了 C。两套规则在<strong>选择哪些事件参与计算</strong>时就产生了差异。后面的分档只是把差异传了下去。即使把两个档位合并，底层多算的那条事件依旧存在。</p>
+<p>这也是我在核对模型特征编码时，会往回查原始输入的原因。如果原始值一致而编码不同，就去看分桶边界、默认值和编码版本。如果原始值已经不同，就先看两侧选择的数据源、时间条件和过滤规则。</p>
+<h3>序列长度都等于 2，也可能对不上</h3>
+<p>把特征改成“最近两次点击”，按从新到旧排列。线上得到 <strong>[B, A]</strong>，离线得到 <strong>[C, B]</strong>。按位置比较，两格全都不同。按事件编号对齐，B 两边都有，只是从第一个位置移到了第二个位置。C 进入序列后，A 被挤出了保留范围。</p>
+<div class="lab" id="sequence" hidden>
+<div class="labhead"><strong>最近两次点击</strong><div class="compare" role="group" aria-label="选择序列对齐方式"><button type="button" aria-pressed="false">按位置</button><button type="button" aria-pressed="true">按事件</button></div></div>
+<div class="matrix" role="group" aria-label="两侧点击序列对比"></div>
+<p id="compareNote" aria-live="polite"></p>
+</div><p>排查长序列时，可以把行为时间、事件标识和对应取值放在一起核对。相同时间可能发生多次点击，只看时间戳容易配错。还要确认比较的是模型实际读取的序列，日志为节省空间截短的展示内容可能少几项。</p>
+</section><section id="evidence"><h2>哪些证据能把原因说清楚？</h2><p>这组虚构数据已经给出了可见时间。实际排查时，最难拿到的往往正是这一列。今天查到的最新值、写库成功的时间、配置文件里的声明，都不能单独回答昨天那次请求读了什么。</p>
+<table>
+<thead>
+<tr>
+<th style="text-align:left">要验证的解释</th>
+<th style="text-align:left">需要的证据</th>
+<th style="text-align:left">什么情况会推翻它</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left">两边配错了调用</td>
+<td style="text-align:left">两边调用标识、候选广告及监控选取记录</td>
+<td style="text-align:left">确认两边都绑定第一次调用，且对象完全相同</td>
+</tr>
+<tr>
+<td style="text-align:left">点击 C 当时还不可读</td>
+<td style="text-align:left">请求所用版本、该版本包含的事件或可复算快照、离线入选明细</td>
+<td style="text-align:left">证明本次线上输入在计数前已包含 C</td>
+</tr>
+<tr>
+<td style="text-align:left">本次分档差异由编码规则不同造成</td>
+<td style="text-align:left">把 2 和 3 分别送入当时生效的两套规则</td>
+<td style="text-align:left">两套规则都把 2 分到低频档、3 分到中频档，换规则不改变本次结果</td>
+</tr>
+</tbody>
+</table>
+<p>如果只能看到最终的 2 和 3，我会记录“计数不一致，原因待核实”。如果还能证明两边选取的事件只差 C，就把范围缩到事件选择这一步。要进一步解释更新为什么花了 5 秒，还得补充各环节的处理时间。仅凭这 5 秒，不能判定某个服务发生故障。要把结论推广到一批请求，还要找独立请求复现，并解释不符合这一模式的反例。</p>
+<p><strong>没有拿到证据、已确认字段缺失、字段值为 0，是三种不同的情况。</strong> 把它们都填成 0，可能让一致率变好，却让排查更难。</p>
+</section><section id="checks"><h2>怎样让下一次排查更快？</h2><p>我会给这项特征补一份能复算的说明。除了名称和公式，还要写清楚它属于谁、以哪个时间为准、迟到数据怎样处理、训练样本如何生成，以及发生争议时去哪一层核对。</p>
+<ul>
+<li><strong>留一份当时的输入。</strong> 在合规范围内抽样保存预测实际使用的特征值、读取时刻、关联标识和版本。若只能回算，记录数据在哪条路径上何时可读。</li>
+<li><strong>用反例验收。</strong> 至少覆盖正常到达、迟到、重复点击、恰好落在窗口边界，以及一次请求多次调用。修复后同时核对事件集合、原始值和编码结果。</li>
+<li><strong>让分母可见。</strong> 假设抽查 100 次独立请求，90 次一致，4 次不一致，6 次证据不足。可比较的 94 次中，一致率为 90 ÷ 94 ≈ 95.7%。同时报告可比较比例 94%，单列那 6 次未判定的原因。</li>
+</ul>
+<p>上一篇讨论智能问数时，问题是“整体点击率的分母怎么算”。这一次，即使计算公式完全相同，也要把<strong>时间和过程</strong>放进业务定义。以后再问“这个特征当时是多少”，我希望系统能把数值和依据一起给出来。</p>
+<blockquote>
+<p>这次预测用了哪一版数据？哪几次行为进入了计算？另一侧从哪一步开始不同？还有哪些事实没有记录下来？</p>
+</blockquote>
+<h3>延伸阅读</h3>
+<ul>
+<li><a href="https://docs.feast.dev/getting-started/concepts/point-in-time-joins">Feast 的历史时点关联说明</a>讨论了事后补录的记录为何可能出现在历史查询中，以及何时可以用创建时间约束可见范围。</li>
+<li><a href="https://developers.google.com/machine-learning/guides/rules-of-ml?hl=zh-cn">Google《机器学习规则》第 29 和 31 条</a>介绍了保留线上输入、核对训练与服务差异的方法。</li>
+<li><a href="https://arxiv.org/abs/1809.03672">DIEN 论文</a>从广告点击率预测出发，介绍了如何利用历史行为序列刻画用户兴趣变化。</li>
+</ul>
+</section><div class="related"><small>第一篇 · 智能问数与 ChatBI</small><a href="../">SQL 跑通了，为什么结果还会错？</a></div></article>
+</main>
+<footer class="wrap foot"><span>Elina 的数据治理集合 · 广告特征一致性</span><a href="#top">回到顶部</a></footer>
+<dialog aria-labelledby="menu-title"><div class="tochead"><span id="menu-title">文章目录</span><button class="round" aria-label="关闭目录"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5l14 14M5 19 19 5"/></svg></button></div><div class="toc"><a href="#time">一次点击，两个时间</a><a href="#features">动态行为与过程特征</a><a href="#pair">先配对，再比较</a><a href="#reconcile">查找第一处差异</a><a href="#evidence">怎样验证原因</a><a href="#checks">修复与验收</a></div><div class="tools"><a class="download" href="./feature-consistency.md" download="广告特征一致性-动态行为特征与过程特征.md"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-4-4 4 4 4-4m-13 5v3a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-3"/></svg>下载 Markdown</a><button class="print"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8V3h12v5M6 17H3V9h18v8h-3M6 14h12v7H6zM17.5 11.5h.1"/></svg>打印或存为 PDF</button></div></dialog>
+<template id="sun"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1 1m12 12 1 1M5 19l1-1M18 6l1-1"/></svg></template><template id="moon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 13A9 9 0 0 1 11 3a9 9 0 1 0 10 10Z"/></svg></template>
+<script type="text/plain" id="notetext"># 近十分钟的点击，算两次还是三次？
+
+Elina 的数据治理集合 · 第二篇 · 广告特征一致性 · 2026 年 12 月 29 日
+
+同一次广告请求，线上模型读到 2 次点击，训练样本却写着 3 次。顺着多出来的那次点击，区分动态行为特征和过程特征。
+
+## 一次点击，两个时间
+
+做广告特征一致性治理时，我常把“这个值对不对”拆成两个问题。**用户当时做了什么？模型做决定时，实际拿到了什么？**
+
+假设上午 10:10:00，广告排序模型读取一项特征，统计这位用户近十分钟的有效广告点击次数。窗口从 10:00:00 开始，包含起点，不含 10:10:00。每次点击按事件编号只算一次。下面的时间和数值都是为说明方法构造的例子。
+
+| 事件 | 用户点击 | 线上首次可读 | 本次读取 |
+|:---|:---|:---|:---|
+| A | 10:02:00 | 10:02:01 | 已计入 |
+| B | 10:06:30 | 10:06:31 | 已计入 |
+| C | 10:09:58 | 10:10:03 | 未计入 |
+
+第三次点击在模型读取前 2 秒发生，经过 5 秒才体现在这条线上读取路径的特征值里。模型取数时，它还差 3 秒才可见。
+
+- **线上推理**读到 A、B，输入为 2。
+- **离线回算**在数据补齐后只按点击发生时间筛选，A、B、C 都在窗口内，结果为 3。
+- **还原当时的输入**时，离线还要核对哪些事件在读取时已经可见。按这个约定重算，结果回到 2。
+
+如果把读取时刻推迟到 10:10:04，三次点击仍在最近十分钟内，而且都已经可读。假设没有新点击、撤回或缓存差异，两个结果就都变成 3。
+
+> 做事后行为统计，3 次有依据。要复现这次预测，应该保留模型实际使用的 2 次。判断用哪个数，取决于这张表要回答哪个问题。
+
+## 动态行为与过程，分别在描述谁？
+
+**动态行为特征**描述对象在一段时间内做了什么、怎样变化。点击 C 是一次事件。把许多事件按窗口、顺序和间隔组织起来，才得到“近十分钟点击数”“最近一次点击距今多久”“最近点击的广告类别序列”等特征。
+
+**过程特征**描述一件事经历了哪些环节，花了多久，在哪一步改变了状态。把点击发生、特征更新和模型读取串起来，就能算出“从点击到可读耗时 5 秒”，也能判断“这次读取是否赶上更新”。
+
+同样的区别也适用于广告投放。
+
+| 观察对象 | 动态行为特征 | 过程特征 |
+|:---|:---|:---|
+| 用户 | 最近浏览车型的顺序、点击间隔 | 从首次曝光到留资的时长、中间经过的触点 |
+| 广告主 | 一天调价几次、预算上调幅度 | 预算耗尽后停投多久、补预算后多久恢复 |
+| 广告投放系统 | 某计划近一小时参与竞价的频次 | 候选广告在哪轮被过滤、各阶段耗时 |
+
+两类特征可以重叠。关键在于先确定观察对象。对用户来说，点击间隔描述行为节奏，可以为判断兴趣变化提供线索。对特征平台来说，从点击到可读的间隔反映数据更新速度。**后者可以用于排查问题。预测结束后才知道的耗时，不能倒填成当时的模型输入。**
+
+## 在一致性项目里，先把两边配对
+
+训练时，我们希望模型从过去的广告展示和用户反馈中学习。线上预测时，模型只能使用作出决定前拿到的信息。如果用事后补齐的行为回算预测时的输入特征，模型可能学到线上拿不到的信号。这里要把输入和标签分开。广告展示后，用户有没有点击或购买，本来就需要等一段时间才能知道，这类结果可以作为训练标签。
+
+我会先查清训练样本从哪来。它可能保留了线上实际使用的输入，也可能从原始事件重新计算。只有第二条路径才适合直接套用上面的晚到例子。第一条路径若也出现 2 和 3，就得先查样本是否配错、记录是否完整、后续是否改写了值。
+
+再看配对。一次广告请求里可能有多个候选广告，同一条跟踪记录里也可能有多次模型调用。假设第一次调用在 10:10:00 读到 2，重试在 10:10:04 读到 3。如果监控取了第一次调用，训练样本却关联了重试，比较结果同样是“2 对 3”。
+
+**这个反例会改变排查方向。** 两次读取各自都可能正确。把它们配成一对的监控逻辑，才是先要检查的地方。
+
+| 核对什么 | 具体要对上的信息 |
+|:---|:---|
+| 哪一次调用 | 请求标识、业务时间、调用序号、模型及实际版本 |
+| 哪一个对象 | 用户、候选广告、广告位，以及特征属于哪一层 |
+| 哪一项特征 | 原始字段、窗口、去重规则、统计单位、编码版本 |
+| 哪一个阶段 | 原始值、模型输入或监控记录。只比较语义相同的两项 |
+
+## 沿着两条路径找第一处差异
+
+在我做的广告特征一致性项目里，排查会从模型两端的差异追溯到原始输入。下面用简单的分档代替真实的模型编码，演示怎样找到第一处能验证的差异。
+
+假设训练样本要复现第一次调用，并且会单独重算。我们把同一份历史点击记录按事件编号对齐，再分别重放两种取数规则。
+
+| 核对阶段 | 线上推理 | 离线训练 |
+|:---|:---|:---|
+| 按发生时间回看窗口内的历史事件 | A、B、C | A、B、C |
+| 实际纳入计算的事件 | A、B | A、B、C |
+| 原始计数 | 2 | 3 |
+| 假设按 1～2 次和 3～5 次分档 | 低频档 | 中频档 |
+
+第一行是事后用完整事件做的共同参照。它并不表示线上已经读到了 C。两套规则在**选择哪些事件参与计算**时就产生了差异。后面的分档只是把差异传了下去。即使把两个档位合并，底层多算的那条事件依旧存在。
+
+这也是我在核对模型特征编码时，会往回查原始输入的原因。如果原始值一致而编码不同，就去看分桶边界、默认值和编码版本。如果原始值已经不同，就先看两侧选择的数据源、时间条件和过滤规则。
+
+### 序列长度都等于 2，也可能对不上
+
+把特征改成“最近两次点击”，按从新到旧排列。线上得到 **[B, A]**，离线得到 **[C, B]**。按位置比较，两格全都不同。按事件编号对齐，B 两边都有，只是从第一个位置移到了第二个位置。C 进入序列后，A 被挤出了保留范围。
+
+排查长序列时，可以把行为时间、事件标识和对应取值放在一起核对。相同时间可能发生多次点击，只看时间戳容易配错。还要确认比较的是模型实际读取的序列，日志为节省空间截短的展示内容可能少几项。
+
+## 哪些证据能把原因说清楚？
+
+这组虚构数据已经给出了可见时间。实际排查时，最难拿到的往往正是这一列。今天查到的最新值、写库成功的时间、配置文件里的声明，都不能单独回答昨天那次请求读了什么。
+
+| 要验证的解释 | 需要的证据 | 什么情况会推翻它 |
+|:---|:---|:---|
+| 两边配错了调用 | 两边调用标识、候选广告及监控选取记录 | 确认两边都绑定第一次调用，且对象完全相同 |
+| 点击 C 当时还不可读 | 请求所用版本、该版本包含的事件或可复算快照、离线入选明细 | 证明本次线上输入在计数前已包含 C |
+| 本次分档差异由编码规则不同造成 | 把 2 和 3 分别送入当时生效的两套规则 | 两套规则都把 2 分到低频档、3 分到中频档，换规则不改变本次结果 |
+
+如果只能看到最终的 2 和 3，我会记录“计数不一致，原因待核实”。如果还能证明两边选取的事件只差 C，就把范围缩到事件选择这一步。要进一步解释更新为什么花了 5 秒，还得补充各环节的处理时间。仅凭这 5 秒，不能判定某个服务发生故障。要把结论推广到一批请求，还要找独立请求复现，并解释不符合这一模式的反例。
+
+**没有拿到证据、已确认字段缺失、字段值为 0，是三种不同的情况。** 把它们都填成 0，可能让一致率变好，却让排查更难。
+
+## 怎样让下一次排查更快？
+
+我会给这项特征补一份能复算的说明。除了名称和公式，还要写清楚它属于谁、以哪个时间为准、迟到数据怎样处理、训练样本如何生成，以及发生争议时去哪一层核对。
+
+- **留一份当时的输入。** 在合规范围内抽样保存预测实际使用的特征值、读取时刻、关联标识和版本。若只能回算，记录数据在哪条路径上何时可读。
+- **用反例验收。** 至少覆盖正常到达、迟到、重复点击、恰好落在窗口边界，以及一次请求多次调用。修复后同时核对事件集合、原始值和编码结果。
+- **让分母可见。** 假设抽查 100 次独立请求，90 次一致，4 次不一致，6 次证据不足。可比较的 94 次中，一致率为 90 ÷ 94 ≈ 95.7%。同时报告可比较比例 94%，单列那 6 次未判定的原因。
+
+上一篇讨论智能问数时，问题是“整体点击率的分母怎么算”。这一次，即使计算公式完全相同，也要把**时间和过程**放进业务定义。以后再问“这个特征当时是多少”，我希望系统能把数值和依据一起给出来。
+
+> 这次预测用了哪一版数据？哪几次行为进入了计算？另一侧从哪一步开始不同？还有哪些事实没有记录下来？
+
+### 延伸阅读
+
+- [Feast 的历史时点关联说明](https://docs.feast.dev/getting-started/concepts/point-in-time-joins)讨论了事后补录的记录为何可能出现在历史查询中，以及何时可以用创建时间约束可见范围。
+- [Google《机器学习规则》第 29 和 31 条](https://developers.google.com/machine-learning/guides/rules-of-ml?hl=zh-cn)介绍了保留线上输入、核对训练与服务差异的方法。
+- [DIEN 论文](https://arxiv.org/abs/1809.03672)从广告点击率预测出发，介绍了如何利用历史行为序列刻画用户兴趣变化。
+</script><script>const $=s=>document.querySelector(s),all=s=>Array.from(document.querySelectorAll(s));
+const html=document.documentElement,theme=$('#theme');
+const setMode=dark=>{
+ html.dataset.theme=dark?'dark':'light';
+ theme.setAttribute('aria-label',dark?'切换至浅色':'切换至深色');
+ theme.innerHTML=dark?$('#sun').innerHTML:$('#moon').innerHTML;
+};
+setMode(html.dataset.theme==='dark');
+theme.onclick=()=>{setMode(html.dataset.theme!=='dark');try{localStorage.setItem('notes-theme',html.dataset.theme)}catch{}};
+const menu=$('dialog');
+$('#directory').onclick=()=>menu.showModal();
+menu.onclick=e=>{if(e.target.closest('a,button')||e.target===menu)menu.close()};
+const links=all('.toc a'),heads=all('section'),meter=$('#meter');
+function progress(){
+ const range=Math.max(1,html.scrollHeight-innerHeight);
+ meter.style.width=(Math.min(scrollY/range,1)*100)+'%';
+ let mark=heads.filter(s=>s.getBoundingClientRect().top<145).pop()||heads[0];
+ if(scrollY>=range-2)mark=heads[heads.length-1];
+ links.forEach(a=>{if(a.hash==='#'+mark.id)a.setAttribute('aria-current','true');else a.removeAttribute('aria-current')});
+}
+addEventListener('scroll',progress,{passive:true});addEventListener('resize',progress);progress();
+all('.download').forEach(a=>a.onclick=e=>{
+ const md=$('#notetext').textContent;
+ const href=URL.createObjectURL(new Blob([md],{type:'text/markdown;charset=utf-8'}));
+ a.href=href;setTimeout(()=>URL.revokeObjectURL(href),2500)
+});
+all('.print').forEach(b=>b.onclick=()=>{menu.close();window.print()});
+const momentInput=$('#moment');
+function replay(){
+ const t=Number(momentInput.value);
+ const clock=t<0?'10:09:59':'10:10:0'+t;
+ const ready=t>=3;
+ $('#now').textContent=clock;
+ momentInput.setAttribute('aria-valuetext',clock);
+ $('#serveCount').textContent=ready?'3 次':'2 次';
+ $('#serveEvents').textContent=ready?'A、B、C':'A、B';
+ $('#verdict').textContent=ready?(t===3?'C 刚刚可读。本例约定更新先于同一秒内的读取，所以双方都是 3 次。':'C 已经可读。只调整读取时刻，双方都计入了三次点击。'):'点击 C 已发生，还要 '+(3-t)+' 秒才可读。此时离线只按发生时间回算，会多计 1 次。';
+}
+momentInput.oninput=replay;
+$('#replay .reset').onclick=()=>{momentInput.value='0';replay()};
+$('#replay').hidden=false;replay();
+const compareButtons=all('.compare button'),sides=[['B','A'],['C','B']];
+function lineUp(byID){
+ compareButtons.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===Number(byID))));
+ const cols=byID?['C','B','A']:[0,1], where=$('.matrix');
+ const cell=(v,c='')=>'<span class="'+c+'">'+v+'</span>';
+ where.style.setProperty('--n',cols.length);
+ let out=cell('')+cols.map(c=>cell(byID?'事件 '+c:'第 '+(c+1)+' 位','colname')).join('');
+ sides.forEach((s,i)=>{
+  out+=cell(i===0?'线上':'离线','rowname');
+  for(const c of cols){
+   const idx=byID?s.indexOf(c):c;
+   const eq=byID?sides[1-i].includes(c):sides[1-i][c]===s[c];
+   out+=cell(idx<0?'未保留':byID?'第 '+(idx+1)+' 位':s[idx],idx<0?'empty':eq?'match':'different')
+  }
+ });
+ where.innerHTML=out;
+ $('#compareNote').textContent=byID?'两侧都保留了 B。线上多了 A，离线多了 C。若模型关心顺序，B 的位置变化仍需核对。':'两个位置都不同。单看位置，很难发现线上第一位和离线第二位其实是同一个 B。';
+}
+compareButtons.forEach((b,i)=>b.onclick=()=>lineUp(i===1));
+$('#sequence').hidden=false;lineUp(false);
+</script>
+</body></html>
