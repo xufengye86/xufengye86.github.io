@@ -1,0 +1,612 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>训推一致了，特征就对了吗？｜特征一致性项目复盘 · Elina 的数据治理集合</title>
+<meta name="description" content="一条广告有四个候选素材，预测和训练都只取了 B。两端的比对通过了，为什么我还想拦下这次发布？">
+<meta name="author" content="Elina">
+<meta property="og:title" content="训推一致了，特征就对了吗？">
+<meta property="og:description" content="一条广告有四个候选素材，预测和训练都只取了 B。两端的比对通过了，为什么我还想拦下这次发布？">
+<meta property="og:type" content="article">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40' fill='none' aria-hidden='true'><path d='M3 9 17 14v21L3 30Z' fill='royalblue'/><path d='M37 9 23 14v21l14-5Z' fill='royalblue'/><path d='M20 29V11L9 6v4' stroke='royalblue' stroke-width='2.1' stroke-linejoin='round'/><path d='M20 11 32 4v5' stroke='royalblue' stroke-width='2.1' stroke-linejoin='round'/></svg>">
+<script>try{document.documentElement.dataset.theme=localStorage.getItem('notes-theme')||'light'}catch{}</script>
+<style>:root{--paper:#fff;--ink:#172744;--body:#2b3b54;--hint:#5b6b81;--line:#dce5ef;--blue:#2358d6;--soft:#f1f6ff;--faint:#f6f8fc;--rule:#e5edfa;--bar:#fffefa;--grid:#9ab6e7;--code:#eef3f9;--cover:#f4f8ff;color-scheme:light}
+[data-theme=dark]{--paper:#111b2b;--ink:#f0f5ff;--body:#d3dfed;--hint:#a8bbd4;--line:#344762;--blue:#94bcff;--soft:#1b3050;--faint:#172639;--rule:#293b54;--grid:#5176ae;--code:#1d314b;--cover:#14243f;color-scheme:dark}
+*{box-sizing:border-box}
+html{scroll-padding-top:95px;scroll-behavior:smooth}
+body{margin:0;color:var(--body);background:var(--paper);font:1rem/1.9 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;-webkit-font-smoothing:antialiased}
+button,a{font:inherit;touch-action:manipulation;color:inherit}button{cursor:pointer;display:inline-flex;justify-content:center;align-items:center;gap:8px;padding:0;border:none;background:none}a{text-decoration:none}a:focus-visible,button:focus-visible{outline:3px solid var(--blue);outline-offset:4px}
+.wrap{width:min(1104px,89%);margin:auto}
+header{position:sticky;z-index:10;top:0;background:var(--paper);border-bottom:1px solid var(--line)}
+header .wrap,nav,.brand,.meta,.meta span,.tools,.tools a,.foot,.bar,.icontext{display:flex;align-items:center}
+header .wrap,.foot,.bar{justify-content:space-between}header .wrap{height:70px}
+.brand{gap:11px;color:var(--ink);font-size:1.17rem;font-weight:700;letter-spacing:.025em}
+.brand svg{width:37px;height:39px;color:var(--blue)}
+nav{gap:26px;font-size:.94rem}nav button{height:42px;color:var(--ink)}nav button:hover,.tools a:hover,.tools button:hover,footer a:hover{color:var(--blue)}
+.icon{width:19px;height:19px;flex-shrink:0}.round{width:38px;border-radius:50%}.round:hover{background:var(--soft)}
+.divider{height:17px;border-left:1px solid var(--line);margin:0 -9px 0 -5px}
+#meter{bottom:-1px;left:0;position:absolute;height:2px;background:var(--blue);width:0}
+.hero{position:relative;overflow:hidden;background:var(--cover);border-bottom:1px solid var(--rule)}
+.hero .wrap{display:grid;grid-template-columns:1.35fr 1fr;align-items:center;position:relative;min-height:400px;padding:44px 0 46px}
+.kicker{display:flex;align-items:center;gap:13px;color:var(--blue);font-size:.9rem;font-weight:600;letter-spacing:.05em}
+.kicker:before{content:"";width:27px;border-top:3px solid currentColor}.kicker i{width:3px;height:3px;border-radius:6px;background:var(--blue)}
+h1,h2,h3,strong{color:var(--ink);font-weight:700}h1{line-height:1.23;margin:16px 0 18px;font-size:clamp(2.45rem,4vw,3.32rem);letter-spacing:-.025em}h1 span{font-family:Arial,sans-serif;letter-spacing:-.045em}
+.intro{max-width:30em;margin:0;font-size:1.08rem;color:var(--body);line-height:1.82;letter-spacing:.008em}
+.meta{font-size:.88rem;gap:23px;color:var(--hint);margin-top:22px;font-variant-numeric:tabular-nums}
+.meta span{gap:7px}.meta svg{width:16px;height:16px}
+.art{position:relative;display:grid;place-items:center;margin-left:4%}.art:before{content:"";position:absolute;inset:-15% -25%;background:radial-gradient(var(--grid) .88px,transparent 1px) 0 0/17px 17px;mask-image:radial-gradient(ellipse,#000 8%,transparent 70%);opacity:.66}.art svg{position:relative;width:100%;max-width:439px}
+main.wrap{display:grid;grid-template-columns:230px minmax(0,756px);gap:clamp(40px,6vw,87px);padding-top:54px;padding-bottom:70px}
+aside{align-self:start;position:sticky;top:112px}
+.tochead{display:flex;align-items:center;gap:9px;font-weight:650;font-size:1rem;color:var(--ink);margin-bottom:16px}
+.toc a{display:block;color:var(--hint);padding:8px 0 8px 18px;border-left:2px solid var(--line);font-size:.92rem;line-height:1.6}
+.toc a:hover,.toc a[aria-current=true]{color:var(--blue);background:linear-gradient(90deg,var(--soft),transparent);border-color:var(--blue)}
+.toc a[aria-current=true]{font-weight:600}
+.tools{border-top:1px solid var(--line);margin:24px 0 0;padding-top:19px;display:grid;justify-items:start;gap:11px;font-size:.91rem;color:var(--hint)}
+.tools a,.tools button{gap:9px}.tools svg{width:17px}
+article{min-width:0;font-size:1.075rem;letter-spacing:.009em}article h2{font-size:1.62rem;letter-spacing:-.015em;line-height:1.5;margin:0 0 19px}article p{margin:0 0 18px}
+article h3{font-size:1.1rem;margin:22px 0 6px}
+article section + section{margin-top:43px;padding-top:39px;border-top:1px solid var(--line)}
+article a{color:var(--blue);text-decoration:underline;text-decoration-color:color-mix(in srgb,var(--blue),transparent 60%);text-underline-offset:4px}
+article a:hover{text-decoration-color:currentColor}ul{padding-left:1.28em}li{margin-bottom:12px}li::marker{color:var(--blue)}
+table{width:100%;overflow:hidden;border-collapse:separate;border-spacing:0;border:1px solid var(--line);border-radius:11px;font-size:.973rem;line-height:1.73;margin:22px 0;font-variant-numeric:tabular-nums}
+th,td{padding:12px 17px;vertical-align:top}th{background:var(--soft);color:var(--ink);font-weight:620}td{border-top:1px solid var(--line)}
+#model td:first-child{width:25%;color:var(--ink);font-weight:600}#test td:first-child{width:42%}#case td:first-child{font-weight:650}
+blockquote{margin:25px 0 0;border-left:3px solid var(--blue);padding:11px 18px;background:var(--soft);color:var(--ink);font-size:1.01rem}
+blockquote p{margin:0}blockquote+p{margin-top:20px}
+.calc{margin:16px 0 26px;border:1px solid var(--line);border-radius:13px;overflow:hidden}
+.calc .choices{display:grid;grid-template-columns:repeat(3,1fr);border-bottom:1px solid var(--line);background:var(--faint)}
+.choices button{font-size:1.25rem;font-weight:650;padding:9px 2px;color:var(--hint);font-variant-numeric:tabular-nums}
+.choices button:focus-visible{outline-offset:-4px}.choices button+button{border-left:1px solid var(--line)}
+.choices button:hover{background:var(--soft);color:var(--blue)}
+.choices button[aria-pressed=true]{color:white;background:#285de4}
+.outcome{padding:20px 24px 22px}.outcome h3{margin-top:0}.outcome p{margin:0;font-size:1rem}
+.bar{background:#213753;padding:8px 20px;color:#d1defc;font: .86rem/1.7 ui-monospace,monospace}.bar button{font: .88rem/1.7 sans-serif;padding:4px 0}.bar button:hover{text-decoration:underline}.bar .icon{width:16px}
+.sql{overflow:hidden;margin:22px 0;border-radius:11px}pre{overflow:auto;background:#15283f;color:#eef4ff;margin:0;padding:20px;font: .91rem/1.83 ui-monospace,SFMono-Regular,Consolas,monospace;letter-spacing:0}code{font:inherit}.kw{color:#8cc9ff}.str{color:#ffce8b}
+.foot{border-top:1px solid var(--line);font-size:.92rem;padding:24px 0 42px;color:var(--hint)}.foot a{color:var(--blue)}
+dialog{background:var(--paper);color:var(--body);border:1px solid var(--line);border-radius:16px;box-shadow:0 15px 80px #08244426;width:min(92vw,400px);padding:24px}dialog::backdrop{background:#071f4180}dialog .tochead{justify-content:space-between;margin:0 0 12px;font-size:1.12rem}
+body:has(dialog[open]){overflow:hidden}.visually{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+[hidden]{display:none!important}
+@media(max-width:1000px){.hero .wrap{grid-template-columns:1.25fr 1fr;min-height:0}.hero h1{font-size:clamp(2rem,4.3vw,2.65rem)}.intro{font-size:1rem}.art{margin-left:0}main.wrap{grid-template-columns:195px minmax(0,1fr);gap:35px}.toc a{font-size:.875rem;padding-left:12px}article{font-size:1.025rem}td,th{padding:11px 12px}}
+@media(max-width:820px){aside{display:none}main.wrap{display:block;padding-top:36px;max-width:700px}header .wrap{height:62px}nav{gap:19px}.brand{font-size:1.05rem;gap:8px}.brand svg{width:31px}.hero .wrap{padding:40px 0}.hero h1{font-size:clamp(1.9rem,4.6vw,2.5rem)}.meta{margin-top:16px;gap:16px;font-size:.82rem}.intro{font-size:1rem}article h2{font-size:1.38rem}.divider{display:none}html{scroll-padding-top:77px}}
+@media(max-width:650px){.wrap{width:89%}.hero .wrap{display:block;padding:31px 0 27px}.hero h1{font-size:clamp(1.83rem,7.85vw,2.48rem);margin:13px 0;line-height:1.3}.art{width:min(73vw,278px);margin:13px auto -8px}.meta{margin-top:15px}.kicker{font-size:.83rem}.intro{font-size:.97rem;line-height:1.8}.brand{font-size:1rem}nav{gap:13px;font-size:.9rem}nav .long{display:none}.round{width:26px}main.wrap{padding:30px 0}article h2{font-size:1.32rem;margin-bottom:14px}article{font-size:1rem}article section+section{margin-top:31px;padding-top:30px}th,td{padding:10px 9px}table{border-radius:8px;font-size:.9rem}#case table{font-size:clamp(.78rem,3.4vw,.93rem);letter-spacing:0}#case td,#case th{padding:10px 5px}#case td:nth-child(2){max-width:6.5em}#model td:first-child{width:27%}.outcome{padding:15px}.outcome h3{font-size:1rem}.choices button{font-size:1.08rem}blockquote{font-size:.98rem}pre{font-size:.82rem;padding:14px}.foot{font-size:.83rem}}
+@media(max-width:365px){.brand{gap:4px;font-size:.94rem}.brand svg{width:25px}nav{gap:10px}#case td,#case th{padding:8px 3px}.foot{flex-wrap:wrap;gap:16px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+@media print{header,aside,dialog,.art,.choices,.bar,footer{display:none!important}.wrap,.hero .wrap,main.wrap{display:block;min-height:0;width:auto;padding:0}.hero{background:transparent;border:0}article h2,h1{break-after:avoid}pre{white-space:pre-wrap;overflow-wrap:anywhere}body,html,body *{color:#121f31!important;background:white!important}article{font-size:11pt}.hero h1{font-size:22pt}.outcome[hidden]{display:block!important}.outcome{padding:8px}section+section{margin-top:10px!important;padding-top:15px!important}.outcome,tr,blockquote{break-inside:avoid}table{font-size:10pt}}
+.series{display:flex;align-items:stretch;gap:35px;font-size:.94rem;min-height:53px}
+.series a{display:flex;align-items:center;gap:10px;padding:10px 1px;border-bottom:3px solid transparent;line-height:1.55;color:var(--hint)}
+.series a[aria-current=page],.series a:hover{color:var(--blue);border-color:var(--blue)}
+.series a[aria-current=page]{font-weight:650}
+.series b{font-weight:500;font-size:.8rem}
+.hero{border-top:1px solid var(--rule)}
+nav.series span{white-space:nowrap}
+.lab{border:1px solid var(--line);border-radius:14px;background:var(--paper);padding:22px 25px;margin:22px 0 26px;font-size:.97rem;font-variant-numeric:tabular-nums}
+.labhead,.compare{display:flex;align-items:center;justify-content:space-between;gap:8px}.labhead{color:var(--ink);font-size:1.02rem;font-weight:650}.labhead button{font-weight:500;font-size:.9rem}
+.reset{color:var(--blue);text-decoration:underline;text-underline-offset:4px;padding:4px}
+.timecontrol{display:grid;position:relative;padding:12px 0 17px;gap:3px}
+#now{font-weight:680;color:var(--blue);text-align:center;font-size:1.55rem;letter-spacing:.025em;line-height:1.45}
+#moment{accent-color:#295eee;cursor:pointer;width:100%;height:30px;margin:0;outline-offset:4px}
+.ticks{display:flex;color:var(--hint);justify-content:space-between;line-height:1.4;font-size:.84rem}
+.ticks span:nth-child(2){color:var(--blue);font-weight:650}
+.figures{display:grid;grid-template-columns:1fr 1fr;background:var(--soft);padding:17px 2px;border-radius:9px}
+.figures>div{display:grid;text-align:center}.figures>div+div{border-left:1px solid var(--line)}
+.figures span{font-size:.93rem;color:var(--body)}
+.figures strong{font-size:1.45rem;line-height:1.6;color:var(--blue)}.figures small{font-size:.88rem;color:var(--hint)}
+.lab p{margin:14px 0 0;font-size:.96rem;line-height:1.75}
+.compare{border:1px solid var(--line);border-radius:8px;padding:3px;background:var(--faint);gap:3px}
+.compare button{color:var(--hint);border-radius:6px;padding:4px 13px}.compare button[aria-pressed=true]{color:white;background:#255ce2}
+.matrix{display:grid;grid-template-columns:3em repeat(var(--n),minmax(0,1fr));gap:7px;margin-top:12px}
+.matrix span{padding:7px 2px;text-align:center;line-height:1.6;border-radius:6px;font-weight:620;align-content:center}
+.matrix .colname,.matrix .rowname{color:var(--hint);font-size:.9rem;font-weight:500}
+.matrix .match{color:var(--blue);background:var(--soft);border:1px solid var(--blue)}
+.matrix .different{background:#fff4dd;color:#894208;border:1px solid #f1d49b}
+[data-theme=dark] .matrix .different{background:#492f1d;color:#ffd794;border-color:#8c6037}
+.matrix .empty{font-size:.88rem;font-weight:400;background:var(--faint);color:var(--hint);border:1px dashed var(--line)}
+#time table{white-space:nowrap}
+#time td:nth-child(1){color:var(--blue);font-weight:650}
+#time tr:last-child td{background:var(--faint);font-weight:600}
+#time td:nth-child(2),#time td:nth-child(3){font-family:ui-monospace,SFMono-Regular,Consolas,monospace}
+#features td:first-child,#pair td:first-child,#reconcile td:first-child{width:24%;font-weight:600;color:var(--ink)}
+#evidence th:first-child{width:26%}
+table{line-height:1.62}
+@media(max-width:820px){.series{gap:24px;min-height:44px;font-size:.91rem}.series a{gap:7px}}
+@media(max-width:650px){
+ .lab{padding:16px 14px}.series{gap:24px;justify-content:space-between;font-size:.89rem}.series b{display:none}
+ .series a{padding:11px 1px 9px}.labhead{font-size:.96rem}
+ .compare button{padding:5px 10px;font-size:.87rem}.figures span{font-size:.83rem}.figures strong{font-size:1.25rem}
+ .matrix{font-size:.92rem;gap:5px;grid-template-columns:2.4em repeat(var(--n),minmax(0,1fr))}
+ .matrix .colname,.matrix .rowname,.matrix .empty{font-size:.83rem}
+ .lab p{font-size:.94rem}.labhead{flex-wrap:wrap}
+ #time table{font-size:.86rem}#time th,#time td{padding:11px 6px}
+ #features th,#features td,#evidence th,#evidence td,#reconcile th,#reconcile td{padding:11px 8px}
+ #features td:first-child,#reconcile td:first-child{width:22%}#evidence th:first-child{width:27%}
+ #evidence table{table-layout:fixed}
+ .series .part{display:none}
+ .art svg{max-width:256px}
+}
+@media(max-width:390px){.series{gap:6px}.series a{font-size:.84rem}.lab{padding:14px 11px}
+ #time table{font-size:.795rem}#time th,#time td{padding:10px 4px}
+ .figures span{font-size:.8rem}.compare button{padding:5px 8px}
+ .labhead strong{font-size:.9rem}.matrix span{font-size:.87rem}
+}
+@media(max-width:354px){nav:not(.series) button#directory span{display:none}.series a{font-size:.81rem}}
+@media print{.series,.related,.lab{display:none!important}#time table{white-space:normal}}
+.series .indexlink{font-weight:650;color:var(--ink);gap:8px;flex-shrink:0;position:relative;margin-right:14px}
+.series .indexlink:after{content:"";height:19px;position:absolute;right:-25px;border-right:1px solid var(--line)}
+.series .indexlink svg,.shelf h2 svg{color:var(--blue)}
+.shelf{background:var(--faint);border-top:1px solid var(--line);padding:37px 0 40px;outline:none}
+.shelf h2{display:flex;align-items:center;gap:11px;font-size:1.33rem;line-height:1.55;margin:0 0 21px}
+.shelf h2 svg{width:24px;height:24px}
+.shelf nav{display:grid;grid-template-columns:1fr 1fr;gap:28px;align-items:stretch}
+.shelf a{padding:20px 25px 22px;border-radius:12px;background:var(--paper);border:1px solid var(--line);display:flex;flex-direction:column;gap:7px;align-items:flex-start}
+.shelf a:hover,.shelf a:focus-visible{border-color:var(--blue)}
+.shelf a:hover strong,.shelf a:focus-visible strong{color:var(--blue)}
+.caption{display:flex;align-items:center;color:var(--blue);font-weight:550;font-size:.92rem;width:100%;justify-content:space-between;line-height:1.6}
+.current{font-weight:500;color:var(--hint);font-size:.82rem}
+.shelf a strong{font-size:1.17rem;line-height:1.6}.abstract{font-size:.95rem;line-height:1.75;color:var(--body)}
+@media(max-width:820px){.series .indexlink:after{right:-18px}.shelf nav{grid-template-columns:1fr;gap:14px}.shelf{padding:27px 0 32px}.shelf h2{font-size:1.23rem;margin:0 0 14px}.shelf a{padding:16px 18px;gap:6px}.shelf a strong{font-size:1.08rem}}
+@media(max-width:650px){.series{justify-content:flex-start;gap:clamp(14px,4vw,22px)}.series .indexlink{gap:6px;margin-right:6px}.series .indexlink:after{right:-12px}.series a{gap:4px}.series .indexlink svg{width:16px}.caption{font-size:.86rem}.current{font-size:.79rem}}
+@media(max-width:423px){.series .extra{display:none}.series{justify-content:space-between}.series .indexlink:after{display:none}.series .indexlink{margin:0}.shelf a{padding:15px 14px}.abstract{font-size:.91rem}}
+@media(max-width:359px){.series{gap:8px}.series .indexlink svg{display:none}}
+@media print{.shelf{display:none!important}}
+
+@media(min-width:821px){
+ .shelf nav{grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+ .shelf a{padding:19px 18px}.caption{font-size:.86rem;gap:7px;flex-wrap:wrap}
+ .shelf a strong{font-size:clamp(1rem,1.42vw,1.13rem)}
+ .current{font-size:.77rem}
+}
+@media(max-width:960px){.series{gap:26px}.series .indexlink:after{right:-20px}.series b{display:none}}
+@media(max-width:720px){
+ .series{gap:14px;justify-content:space-between}
+ .series .extra,.series .indexlink:after{display:none}
+ .series .indexlink{margin:0}
+}
+@media(max-width:460px){.series{gap:4px;font-size:.85rem}.series a{letter-spacing:0}.caption{flex-wrap:wrap;gap:4px}}
+@media(max-width:379px){.series .indexlink svg{display:none}.series a{font-size:.79rem}}
+@media(max-width:331px){.series a{font-size:.76rem}}
+#rule td:first-child{width:23%;font-weight:650;color:var(--ink)}
+#trace td:first-child{width:45%}
+#measure td:last-child{width:38%;text-align:right;white-space:nowrap}
+#measure th:last-child{text-align:right}
+#measure td strong{color:var(--blue)}
+article li p{margin:0}
+#plan h3{font-size:1.15rem;margin:25px 0 10px;line-height:1.6}
+@media(max-width:575px){#measure th,#measure td{padding:10px 7px}#measure td:last-child{white-space:normal;width:39%;text-align:left}#measure th:last-child{text-align:left}#measure td strong{display:inline-block}#rule td:first-child{width:25%}#plan h3{font-size:1.06rem}}
+#material-lab{container-type:inline-size;line-height:1.65}
+#material-lab .labhead{gap:4px}
+#material-lab .reset{min-height:40px;font-size:.87rem}
+#material-lab .ml-context{color:var(--hint);font-size:.92rem;margin:4px 0 16px}
+#material-lab .ml-row{display:grid;grid-template-columns:1fr minmax(195px,42%) 1fr;align-items:center;gap:12px;padding:11px 0;border-top:1px solid var(--line)}
+#material-lab .ml-row>span:first-child{color:var(--ink);font-weight:600}
+#material-lab .ml-options{display:grid;grid-template-columns:1fr 1fr;padding:3px;gap:3px;background:var(--faint);border:1px solid var(--line);border-radius:8px}
+#material-lab label{position:relative;cursor:pointer;touch-action:manipulation}
+#material-lab input{position:absolute;width:1px;height:1px;clip-path:inset(50%);margin:0}
+#material-lab label span{display:flex;align-items:center;justify-content:center;color:var(--hint);min-height:40px;border-radius:6px;font-size:.92rem}
+#material-lab label:hover span{color:var(--blue);background:var(--soft)}
+#material-lab input:checked+span{color:white;background:#255ce2;font-weight:650}
+#material-lab input:checked+span::before{content:"";width:5px;height:9px;border:solid currentColor;border-width:0 2px 2px 0;transform:translateY(-1px) rotate(45deg);margin-right:8px}
+#material-lab input:focus-visible+span{outline:3px solid var(--blue);outline-offset:2px}
+#material-lab .ml-values{display:flex;justify-content:flex-end;gap:5px}
+#material-lab .ml-values b{display:grid;place-items:center;width:30px;height:31px;font-weight:650;color:var(--blue);background:var(--soft);border-radius:6px}
+#material-lab .ml-result{background:var(--soft);border-radius:9px;padding:14px 18px;margin-top:8px}
+#material-lab .ml-result strong{display:block;color:var(--blue);font-size:1.04rem}
+#material-lab .ml-result p{margin:4px 0 0}
+#material-lab .ml-result:not([data-fix="none"]) strong{color:#924906}
+[data-theme=dark] #material-lab .ml-result:not([data-fix="none"]) strong{color:#ffcb82}
+@media(pointer:coarse){#material-lab .reset,#material-lab label span{min-height:44px}}
+@media(forced-colors:active){#material-lab input:checked+span{border:2px solid currentColor}}
+@container(max-width:465px){
+  #material-lab .ml-row{grid-template-columns:1fr 1fr;gap:7px;padding:10px 0}
+  #material-lab .ml-options{grid-column:1/-1;grid-row:2}
+  #material-lab .ml-result{padding:12px 14px}
+  #material-lab .ml-context{margin-bottom:10px}
+}
+@media(min-width:821px){.shelf nav{grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}.shelf a{padding:20px 24px}.shelf a strong{font-size:1.15rem}}
+@media screen{.series{justify-content:space-between;gap:10px}.series b{font-size:.79rem}.series a{gap:7px}.series .indexlink{margin-right:6px}.series .indexlink:after{display:none}}
+@media(max-width:1120px){.series b{display:none}}
+@media(max-width:825px){.series .extra{display:none}.series .indexlink{margin-right:0}}
+@media(max-width:540px){.series{gap:6px;font-size:.82rem}.series .indexlink svg{display:none}.series a{padding-inline:0}.series .compact{display:none}}
+@media(max-width:365px){.series{gap:2px}.series a{font-size:.765rem}}
+@media(max-width:334px){.series a{font-size:.735rem}}
+.next-review{display:flex;justify-content:space-between;align-items:center;line-height:1.55;gap:15px;margin-top:39px;padding:20px 0 0;border-top:1px solid var(--line);color:var(--hint);font-size:.94rem}
+.next-review a{font-weight:650}
+@media(max-width:620px){.next-review{align-items:flex-start;flex-direction:column;gap:5px}}
+@media print{.next-review{display:none}}
+</style>
+<noscript><style>header nav,.print,#copy{display:none}.outcome+.outcome{border-top:1px solid var(--line)}</style></noscript>
+</head>
+<body id="top">
+<header><div class="wrap">
+<a href="#top" class="brand"><svg viewBox="0 0 40 40" fill="none" aria-hidden="true"><path d="M3 9 17 14v21L3 30Z" fill="currentColor"/><path d="M37 9 23 14v21l14-5Z" fill="currentColor"/><path d="M20 29V11L9 6v4" stroke="currentColor" stroke-width="2.1" stroke-linejoin="round"/><path d="M20 11 32 4v5" stroke="currentColor" stroke-width="2.1" stroke-linejoin="round"/></svg>Elina 的数据治理集合</a>
+<nav aria-label="阅读工具"><button id="directory" aria-label="本篇目录" aria-haspopup="dialog"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5h13M8 12h13M8 19h13M3 5h.7M3 12h.7M3 19h.7"/></svg><span><span class="long">本篇</span>目录</span></button><div class="divider"></div>
+<button class="round" id="theme" aria-label="切换至深色"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 13A9 9 0 0 1 11 3a9 9 0 1 0 10 10Z"/></svg></button></nav>
+</div><div id="meter"></div></header>
+<nav class="wrap series" aria-label="合集导航"><a class="indexlink" href="#catalog"><svg class="icon" viewBox="0 0 24 24" stroke="currentColor" stroke-linejoin="round" fill="none" stroke-width="1.7" aria-hidden="true"><path d="M12 6q-5-3-10-2v15q5-1 10 2 5-3 10-2V4q-5-1-10 2zM12 6v15"/></svg>合集目录</a><a href="../" aria-label="第一篇 · 智能问数与 ChatBI"><b>第一篇</b><span>智能问数<span class="extra">与 ChatBI</span></span></a><a href="../feature-consistency/" aria-label="第二篇 · 广告特征一致性"><b>第二篇</b><span><span class="extra">广告</span><span class="compact">特征</span>一致性</span></a><a href="../feature-lifecycle/" aria-label="第三篇 · 逆向建模与领域本体"><b>第三篇</b><span>逆向建模<span class="extra">与领域本体</span></span></a><a href="#top" aria-current="page" aria-label="第四篇 · 特征一致性项目复盘"><b>第四篇</b><span><span class="extra">特征一致性</span>项目复盘</span></a></nav>
+<div class="hero"><div class="wrap">
+<div><div class="kicker">数据治理<i></i>特征一致性项目复盘</div>
+<h1>训推一致了，<br>特征就对了吗？</h1>
+<p class="intro">一条广告有四个候选素材，预测和训练都只取了 B。两端的比对通过了，为什么我还想拦下这次发布？</p>
+<div class="meta"><span><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><time datetime="2026-12-29">2026 年 12 月 29 日</time></span><span><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></svg>约 10 分钟</span></div>
+</div>
+<div class="art"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 460 336" fill="none" role="img" aria-labelledby="diagram">
+<title id="diagram">业务约定要保留 A、B、C，预测和训练都只保留了 B。两边相等，却同时漏掉了 A 和 C。</title>
+<defs>
+ <linearGradient id="ceramic" x2=".65" y2="1"><stop stop-color="white"/><stop offset="1" stop-color="#d5e7ff"/></linearGradient>
+ <linearGradient id="alloy" x2="0" y2="1"><stop stop-color="#fbfdff"/><stop offset="1" stop-color="#b0d0ff"/></linearGradient>
+ <linearGradient id="cobalt" x2=".74" y2="1"><stop stop-color="#669bff"/><stop offset=".55" stop-color="#2e6bfc"/><stop offset="1" stop-color="#1644d1"/></linearGradient>
+ <linearGradient id="amber" x2=".5" y2="1"><stop stop-color="#ffdf8a"/><stop offset="1" stop-color="#ffac3b"/></linearGradient>
+ <filter id="soft" x="-28%" y="-50%" width="156%" height="200%"><feGaussianBlur stdDeviation="6"/></filter>
+ <g id="basePlate" stroke="#2451cd" stroke-linejoin="round" stroke-width="1.7">
+  <path d="M-89 0v15q0 4 5 7l76 36q8 4 16 0l76-36q5-3 5-7V0" fill="url(#cobalt)"/>
+  <path d="M0 44v16q5 0 10-3l74-35q5-3 5-7V0Z" fill="#1844c2"/>
+  <path d="M-84-6l76-36q8-4 16 0L84-6q10 6 0 12L8 42q-8 4-16 0L-84 6q-10-6 0-12Z" fill="url(#ceramic)"/>
+  <path d="M-77 0 0-37 77 0 0 37Z" stroke="#a5c7ff" stroke-width="1.4"/>
+  <path d="M30 38l.1-.1m10-4.7.1-.1m10-4.7.1-.1" stroke-linecap="round" stroke-width="4.6" stroke="#dcecff"/>
+ </g>
+ <g id="bTile" stroke="#174bcf" stroke-width="1.9" stroke-linejoin="round">
+   <path d="M-33-32l10-6h53q8 0 8 8v48q0 7-5 10l-10 6z" fill="#83aeff"/>
+   <path d="M26-27l12-6v53q0 6-6 9l-10 5" fill="#204cc6"/>
+   <rect x="-36" y="-32" width="64" height="67" rx="9" fill="url(#cobalt)"/>
+   <path d="M-30-20q0-6 6-6h35" stroke="#aaceff" stroke-linecap="round"/>
+   <path d="M-14-12h11q10 0 10 7 0 7-10 7h-11m0-14v29h12q11 0 11-8 0-7-12-7" stroke="#fff" stroke-width="5.4" stroke-linecap="round"/>
+ </g>
+ <g id="amberTile" stroke="#d27a13" stroke-width="1.75" stroke-linejoin="round">
+  <path d="M-33-32l10-6h53q8 0 8 8v48q0 7-5 10l-10 6z" fill="#ffedc2"/>
+  <path d="M26-27l12-6v53q0 6-6 9l-10 5" fill="#ee8d1f"/>
+  <rect x="-36" y="-32" width="64" height="67" rx="9" fill="url(#amber)"/>
+  <path d="M-30-20q0-6 6-6h35" stroke="#fff6dd" stroke-linecap="round"/>
+ </g>
+</defs>
+<g stroke="#81a6e9" stroke-width="1.25">
+ <path stroke-dasharray="4 5" d="M12 184v-51l66-33V76l64-32m164-6 73 37v31l68 34v48M25 282l88 43 69-32m99 2 66 30 87-43"/>
+ <path d="m33 154 51-25h24m246 0h30l49 24M155 308l33-16h30m25 0h30l34 17M179 23h98"/>
+ <g fill="#fff"><circle cx="33" cy="154" r="3.5"/><circle cx="433" cy="153" r="3.5"/><circle cx="218" cy="292" r="3"/><circle cx="243" cy="292" r="3"/></g>
+ <path stroke="#3a72f5" stroke-width="2" d="M32 69h14m-7-7v14m367-3h14m-7-7v14M61 184h12m-6-6v12m319-6h12m-6-6v12M223 315h14m-7-7v14"/>
+</g>
+<g fill="#285ac1" opacity=".24" filter="url(#soft)">
+ <ellipse cx="230" cy="133" rx="137" ry="18"/>
+ <path d="M24 266l87-42 88 42-88 42zM260 266l88-42 88 42-88 42z"/>
+</g>
+<g stroke-linejoin="round" stroke-linecap="round">
+ <path d="M230 127v34H111q-11 0-11 11v32m130-43h119q11 0 11 11v32" stroke="#2853c3" stroke-width="9"/>
+ <path d="M230 127v32H111q-11 0-11 11v32m130-43h119q11 0 11 11v32" stroke="#91baff" stroke-width="4.5"/>
+ <circle cx="230" cy="160" r="9.5" fill="url(#ceramic)" stroke="#1f4dce" stroke-width="2"/>
+ <circle cx="230" cy="160" r="4.4" fill="#316cf5"/>
+ <path d="m94 177 6 6 6-6m248 0 6 6 6-6" stroke="#fff" stroke-width="2.8"/>
+ <g stroke="#2451cd" stroke-width="1.9">
+  <path d="M91 108v12q0 11 13 11h239q7 0 14-5l16-12q5-3 5-10V93" fill="url(#cobalt)"/>
+  <path d="M96 102l22-17q3-3 10-3h239q19 0 7 13l-21 17q-5 5-14 5H103q-20 0-7-15Z" fill="url(#ceramic)"/>
+  <path d="M103 125h26m9 0h4" stroke="white" stroke-width="3"/>
+ </g>
+ <use href="#amberTile" x="145" y="69"/>
+ <path d="M127 86l13-30 13 30m-20-10h14" stroke="#7e4112" stroke-width="5.5"/>
+ <use href="#bTile" x="230" y="69"/>
+ <use href="#amberTile" x="315" y="69"/>
+ <path d="M322 60a15 15 0 1 0 0 22" stroke="#7e4112" stroke-width="5.5"/>
+ <use href="#basePlate" x="111" y="242"/>
+ <use href="#basePlate" x="349" y="242"/>
+ <use href="#bTile" x="111" y="213"/>
+ <use href="#bTile" x="349" y="213"/>
+ <path d="M216 224h28m-28 12h28" stroke="#245ae3" stroke-width="7"/>
+</g>
+</svg></div>
+</div></div>
+<main class="wrap">
+<aside aria-label="章节导航"><div class="tochead"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5h13M8 12h13M8 19h13M3 5h.7M3 12h.7M3 19h.7"/></svg>本篇目录</div><div class="toc"><a href="#pass">一次漏掉的错误</a><a href="#rule">用业务约定核对结果</a><a href="#trace">找出消失的两项素材</a><a href="#source">副本、冗余与时效</a><a href="#measure">读懂一张质量日报</a><a href="#plan">重做项目的三个选择</a></div><div class="tools"><a class="download" href="./feature-governance.md" download="特征一致性项目复盘-训推一致了，特征就对了吗？.md"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-4-4 4 4 4-4m-13 5v3a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-3"/></svg>下载 Markdown</a><button class="print"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8V3h12v5M6 17H3V9h18v8h-3M6 14h12v7H6zM17.5 11.5h.1"/></svg>打印或存为 PDF</button></div></aside>
+<article aria-label="训推一致了，特征就对了吗？"><section id="pass"><h2>一次不会触发告警的错误</h2>
+<p>做广告特征一致性治理时，我经常沿着两条路径查同一次请求。一路看线上模型做决定时拿到了什么，另一路看这次请求后来变成训练样本时，保留了什么。把两边的模型输入逐项对照，就是这里说的训推一致性校验。</p>
+<p>我负责过这套校验系统的建设，也做过特征生产管控和诊断工具。主力模型出现异常时，我们会预警，实验扩大流量前也会做检查。后来，诊断工具能把配置、处理逻辑和运行记录放在一起，帮助我们找出两条路径从哪一步开始不同。</p>
+<p>这套做法让我对一类问题越来越熟悉。线上拿了三个值，训练只剩一个，顺着记录往回找，通常有明确的排查起点。这次复盘，我想把注意力放在另一类样本上。<strong>如果两边都只剩一个值，这条记录还有机会被我们看见吗？</strong></p>
+<p>下面用一组构造的广告素材和一张模拟日报来说明。案例中的编号、数量和比例都用于演示。文中提到的改进是我回看项目后的设计建议。</p>
+</section>
+<section id="rule"><h2>给两份结果找一个共同的参照</h2>
+<p>假设一条广告创意按顺序关联了 A、B、C、D 四个候选素材，这次选中了 B。模型有一项输入叫“素材列表”。负责候选排序的人想知道这条创意有哪些素材，负责分析最终展示效果的人关心这次选中了哪一个。两个人都能在日志里找到自己想要的值。</p>
+<p>假如这项特征的业务约定是“按候选顺序取前 3 个”，预测和训练都返回 B，就都漏掉了 A 和 C。换一个约定，如果特征要描述“本次选中的素材”，同样两份结果就都正确。整个过程中，没有一行运行日志发生变化。</p>
+<div class="lab" id="material-lab" hidden>
+  <div class="labhead"><strong>这次该改哪一端？</strong><button type="button" class="reset">还原示例</button></div>
+  <p class="ml-context">一条广告创意按顺序关联了 A、B、C、D 四个素材，本次选中 B。</p>
+  <div class="ml-row" data-side="spec" role="group" aria-labelledby="ml-spec">
+    <span id="ml-spec">业务约定</span>
+    <div class="ml-options">
+      <label><input type="radio" name="ml-spec" value="first" checked><span>前 3 个</span></label>
+      <label><input type="radio" name="ml-spec" value="current"><span>当前 1 个</span></label>
+    </div>
+    <span class="ml-values"></span>
+  </div>
+  <div class="ml-row" data-side="serve" role="group" aria-labelledby="ml-serve">
+    <span id="ml-serve">线上预测</span>
+    <div class="ml-options">
+      <label><input type="radio" name="ml-serve" value="first"><span>前 3 个</span></label>
+      <label><input type="radio" name="ml-serve" value="current" checked><span>当前 1 个</span></label>
+    </div>
+    <span class="ml-values"></span>
+  </div>
+  <div class="ml-row" data-side="train" role="group" aria-labelledby="ml-train">
+    <span id="ml-train">离线训练</span>
+    <div class="ml-options">
+      <label><input type="radio" name="ml-train" value="first"><span>前 3 个</span></label>
+      <label><input type="radio" name="ml-train" value="current" checked><span>当前 1 个</span></label>
+    </div>
+    <span class="ml-values"></span>
+  </div>
+  <div class="ml-result" role="status" aria-live="polite" aria-atomic="true"><strong></strong><p></p></div>
+</div>
+<p>我会把这个例子写成三部分，交给特征负责人和使用它的算法同学一起核对。</p>
+<table>
+<thead>
+<tr>
+<th align="left">要记录的内容</th>
+<th align="left">在这次请求里怎样表达</th>
+</tr>
+</thead>
+<tbody><tr>
+<td align="left">对象与关系</td>
+<td align="left">一条创意关联四个候选素材，本次选中其中一个。候选清单和选中结果是两个不同的业务对象。</td>
+</tr>
+<tr>
+<td align="left">产生过程</td>
+<td align="left">哪个服务返回清单，预测读取了哪几项，日志写入了哪几项，训练又从哪个字段取值。</td>
+</tr>
+<tr>
+<td align="left">生效规则</td>
+<td align="left">对这个模型、这个场景、这个时间段，业务约定取什么，预测和训练各自实际执行了什么。</td>
+</tr>
+</tbody></table>
+<p>这三部分分别对应静态数据模型、行为模型和规则模型。从配置、代码和日志里，我可以反推程序怎样取值。最值得补的，是一份能独立核验程序结果的业务约定。</p>
+<p>我会从名字改起。把“素材列表”拆成“候选素材前三项”和“本次选中素材”，分别写清权威来源、顺序、数量、缺失处理、负责人和生效时间。再为第一项加一条验收样例，只有两个候选时就保留两个。测试时把原始清单也带上，就能区分“本来只有两个”和“中途丢了一个”。</p>
+</section>
+<section id="trace"><h2>同样是三个变一个，先查哪一步？</h2>
+<p>现在让预测取到 A、B、C，训练只得到 B。过去我会先翻两侧的配置。回看不同类型的问题，我更愿意先找一份中间记录，看候选清单写入训练日志的那一刻还剩什么。</p>
+<table>
+<thead>
+<tr>
+<th align="left">观察到的证据</th>
+<th align="left">下一步怎么验证</th>
+</tr>
+</thead>
+<tbody><tr>
+<td align="left">日志里仍有完整清单，训练抽取时只读了当前素材</td>
+<td align="left">固定输入，只切换抽取规则，看能否从 B 恢复为 A、B、C。</td>
+</tr>
+<tr>
+<td align="left">写入前有完整清单，写出后只剩 B</td>
+<td align="left">保持抽取逻辑不变，回放写日志时的过滤和裁剪过程。</td>
+</tr>
+<tr>
+<td align="left">只拿到两端结果，中间记录缺失</td>
+<td align="left">保留两种可能，先补写入前后的记录。日志没取到，不能据此认定字段被删除。</td>
+</tr>
+</tbody></table>
+<p>这张表也改变了我对诊断数据集的看法。如果只存最终结果和一句根因，前两行给诊断工具的输入完全相同，参考答案却不同。再多收集几百条这样的样本，也没有补上做判断所需的那份证据。</p>
+<p>我会把它们放在同一组测试里，再加两条反例。一条去掉中间记录，验证工具能否说清目前只能确认到哪一步。另一条保留所有运行记录，只改变业务约定，验证它是否会跟着改变修复建议。<strong>能找到差异、能解释机制、能判断该改谁，要分开验收。</strong></p>
+</section>
+<section id="source"><h2>一份数据为什么要存好几次？</h2>
+<p>一份候选清单可能同时存在于在线存储、请求日志和训练样本里。在线存储需要快，日志要保留当时的状态，训练样本要支持批量读取。只看字段名和内容，三份数据像是重复的。如果为了节省空间删掉请求快照，第二天再查最新的清单，连昨天有哪些候选都可能说不清。</p>
+<p>做特征生产管控时，我们可以沿任务依赖查看上游字段、计算逻辑、运行耗时和资源消耗。今天再看重复计算，我会先把用途和时点加进去。</p>
+<ul>
+<li><strong>值得合并的计算。</strong> 两个任务各自读同一批事件，使用同样的窗口、去重和过滤规则，更新频率也相同。先用一段历史数据双跑，核对迟到、重复和窗口边界，再评估是否共用一个产物。</li>
+<li><strong>值得保留的副本。</strong> 最新清单供线上查询，请求快照供事后复现。两者分别标明用途、版本、保留期和消费者。只在用途允许的范围内保留必要字段。</li>
+</ul>
+<p>还有一种差异，即使只剩一条生产链路也会发生。<a href="../feature-consistency/#time">第二篇的点击案例</a>里，用户在 10:09:58 点击，模型在 10:10:00 读取，点击到 10:10:03 才可见。事后按发生时间重算，会比模型当时多算一次。</p>
+<p>这里有两件可以分别做的事。保留预测时的输入，能让训练用上当时那份数据。缩短从点击发生到线上可读的时间，才有机会让下一次预测更早用上新信息。即使前一件事已经做好，后一件事仍需要独立监控。</p>
+<p>过去排查时延，我会拆开看加工、质检、发布各自花了多久。现在我还想加一次从消费端发起的抽查。挑一条已发布的更新，记录它的版本和首次可读时间。要是发布完成后模型还在读旧值，就接着查同步、加载和缓存，避免把精力都花在给计算任务提速上。</p>
+</section>
+<section id="measure"><h2>一张 98% 的日报，能回答什么？</h2>
+<p>再看一个管理上的问题。假设今天选了 100 项特征做检查，其中 90 项产出了比对结果。85 项实测达标，5 项异常。到开会时，异常里有 3 项已经标了修复或豁免，还有 2 项待处理。</p>
+<p>如果用总数减去待处理项，再除以总数，报表上就会出现 98%。而维护模型的人更想知道，那 10 项为什么没有结果？已经处理的 3 项里，有几项在新流量上复验通过了？</p>
+<table>
+<thead>
+<tr>
+<th align="left">问题</th>
+<th align="left">这份日报能给出的答案</th>
+</tr>
+</thead>
+<tbody><tr>
+<td align="left">计划检查的特征，有多少真正完成了比对？</td>
+<td align="left">90 ÷ 100 = <strong>90%</strong></td>
+</tr>
+<tr>
+<td align="left">完成比对的特征中，有多少实测达标？</td>
+<td align="left">85 ÷ 90 ≈ <strong>94.44%</strong></td>
+</tr>
+<tr>
+<td align="left">有多少特征没有挂着待处理异常？</td>
+<td align="left">98 ÷ 100 = <strong>98%</strong></td>
+</tr>
+</tbody></table>
+<p>三行都是按特征项计数。要回答“有多少次请求的输入相等”，还得用配对成功的请求记录另算。假如一个业务场景的样本全都没有进来，其他场景再大的样本量也证明不了它正常。</p>
+<p>我会在日报里保留当天的原始结果，另外记录谁在何时修复、豁免或重新打开问题。周五关闭的工单，不该改写周一早晨看到的质量。对暂时接受的差异，写清适用流量、确认人和复查日期。</p>
+<p>还有一项值得和一致率并排看的指标，叫<strong>默认值填充率</strong>。原始向量查不到时，系统可能补一组零。最后每条记录都有向量，甚至两端完全相同。把“查到了原始值”和“填了默认值”分开计数，才有机会在一致率下降前看到上游出了问题。</p>
+</section>
+<section id="plan"><h2>如果重做一次，我会先改这三处</h2>
+<p>我会选一项由两个模型共用、曾经发生过裁剪或迁移的用户行为序列，先做一次小范围验证。它既有更新延迟，又涉及多个消费者，足以检验下面三项改动有没有用。</p>
+<h3>第一，给上线评审加一道能算出答案的题</h3>
+<p>特征负责人和算法使用方共同写出一小组输入与预期输出，包含正常、迟到、重复、边界和缺失。用这组样本分别验证训练与预测。再故意让两侧犯同一个错误，例如同时把重试上报的行为多算一次。<strong>如果这一次仍然通过，说明检查还没有覆盖业务正确性。</strong></p>
+<h3>第二，让一次上游变更带出所有受影响的模型</h3>
+<p>从准备修改的字段出发，找出依赖它的训练任务、预测服务、实验流量和回滚版本。对照配置声明和近期实际读取记录，刻意找一个从未告警的消费者。还有依赖查不清时，先保留旧版。<a href="../feature-lifecycle/#retire">上一篇讨论的停产判断</a>就可以用在这里。</p>
+<p>如果几个模型同时告警，我会保留各自的异常记录，验证它们是否来自同一个上游变化。确认后由上游负责人统一修复，各模型分别验收。这样既少做重复排查，也能看出有没有一个分支还没恢复。</p>
+<h3>第三，让这次故障在下次发布前重现</h3>
+<p>从已经核实的案例中，留下一份最小输入、一条会触发问题的旧规则、一条修复后的规则和独立的期望结果。旧规则应当稳定触发失败，新规则要通过同一组测试。发布后再看受影响流量的实际读值、有效样本量、新鲜度和默认值比例，确认没有靠减少可比样本让指标变好。</p>
+<p>我会单独留出一批案例评估诊断工具，把同一案例的相似变体放在同一组，避免测试时从知识库里直接检索到答案。复盘会上，除了问“这次排查用了多久”，再问一次“同样的改动下周再来，哪一道检查会把它拦住？”</p>
+<p>回到最初那条只剩 B 的记录。如果只能给这个项目增加一个测试，我会把它放进每次发布前的检查里。输入仍是 A、B、C、D，业务约定仍是取前三项，让训练和预测同时只返回 B。</p>
+<blockquote>
+<p>这一次，我希望两边的比对通过，发布检查失败。失败信息里写明，按这版业务约定，还缺 A 和 C。</p>
+</blockquote>
+</section></article>
+</main>
+<div class="shelf" id="catalog" tabindex="-1"><div class="wrap"><h2 id="alltitles"><svg class="icon" viewBox="0 0 24 24" stroke="currentColor" stroke-linejoin="round" fill="none" stroke-width="1.7" aria-hidden="true"><path d="M12 6q-5-3-10-2v15q5-1 10 2 5-3 10-2V4q-5-1-10 2zM12 6v15"/></svg>合集目录</h2><nav aria-labelledby="alltitles"><a href="../"><span class="caption">第一篇 · 智能问数与 ChatBI</span><strong>SQL 跑通了，为什么结果还会错？</strong><span class="abstract">同一组曝光和点击，为什么能算出三个点击率？用这道题理解本体和语义层。</span></a><a href="../feature-consistency/"><span class="caption">第二篇 · 广告特征一致性</span><strong>近十分钟的点击，算两次还是三次？</strong><span class="abstract">从一条晚到的点击入手，沿着线上推理和离线训练两条路径核对特征。</span></a><a href="../feature-lifecycle/"><span class="caption">第三篇 · 逆向建模与领域本体</span><strong>问题修好了，旧版特征能下线吗？</strong><span class="abstract">从模型往上追，查清特征怎么算。再从旧版往下查，找出仍在用它的任务。</span></a><a href="#top" aria-current="page"><span class="caption">第四篇 · 特征一致性项目复盘<span class="current">正在阅读</span></span><strong>训推一致了，特征就对了吗？</strong><span class="abstract">训练和预测都只取了 B。切换素材规则，判断该改哪一端，再看看一张 98% 的质量日报。</span></a></nav></div></div>
+<footer class="wrap foot"><span>Elina 的数据治理集合 · 特征一致性项目复盘</span><a href="#top">回到顶部</a></footer>
+<dialog aria-labelledby="menu-title"><div class="tochead"><span id="menu-title">本篇目录</span><button class="round" aria-label="关闭目录"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5l14 14M5 19 19 5"/></svg></button></div><div class="toc"><a href="#pass">一次漏掉的错误</a><a href="#rule">用业务约定核对结果</a><a href="#trace">找出消失的两项素材</a><a href="#source">副本、冗余与时效</a><a href="#measure">读懂一张质量日报</a><a href="#plan">重做项目的三个选择</a></div><div class="tools"><a class="download" href="./feature-governance.md" download="特征一致性项目复盘-训推一致了，特征就对了吗？.md"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-4-4 4 4 4-4m-13 5v3a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-3"/></svg>下载 Markdown</a><button class="print"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8V3h12v5M6 17H3V9h18v8h-3M6 14h12v7H6zM17.5 11.5h.1"/></svg>打印或存为 PDF</button></div></dialog>
+<template id="sun"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1 1m12 12 1 1M5 19l1-1M18 6l1-1"/></svg></template><template id="moon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 13A9 9 0 0 1 11 3a9 9 0 1 0 10 10Z"/></svg></template>
+<script type="text/plain" id="notetext"># 训推一致了，特征就对了吗？
+
+Elina 的数据治理集合 · 第四篇 · 特征一致性项目复盘 · 2026 年 12 月 29 日
+
+一条广告有四个候选素材，预测和训练都只取了 B。两端的比对通过了，为什么我还想拦下这次发布？
+
+## 一次不会触发告警的错误
+
+做广告特征一致性治理时，我经常沿着两条路径查同一次请求。一路看线上模型做决定时拿到了什么，另一路看这次请求后来变成训练样本时，保留了什么。把两边的模型输入逐项对照，就是这里说的训推一致性校验。
+
+我负责过这套校验系统的建设，也做过特征生产管控和诊断工具。主力模型出现异常时，我们会预警，实验扩大流量前也会做检查。后来，诊断工具能把配置、处理逻辑和运行记录放在一起，帮助我们找出两条路径从哪一步开始不同。
+
+这套做法让我对一类问题越来越熟悉。线上拿了三个值，训练只剩一个，顺着记录往回找，通常有明确的排查起点。这次复盘，我想把注意力放在另一类样本上。**如果两边都只剩一个值，这条记录还有机会被我们看见吗？**
+
+下面用一组构造的广告素材和一张模拟日报来说明。案例中的编号、数量和比例都用于演示。文中提到的改进是我回看项目后的设计建议。
+
+## 给两份结果找一个共同的参照
+
+假设一条广告创意按顺序关联了 A、B、C、D 四个候选素材，这次选中了 B。模型有一项输入叫“素材列表”。负责候选排序的人想知道这条创意有哪些素材，负责分析最终展示效果的人关心这次选中了哪一个。两个人都能在日志里找到自己想要的值。
+
+假如这项特征的业务约定是“按候选顺序取前 3 个”，预测和训练都返回 B，就都漏掉了 A 和 C。换一个约定，如果特征要描述“本次选中的素材”，同样两份结果就都正确。整个过程中，没有一行运行日志发生变化。
+
+我会把这个例子写成三部分，交给特征负责人和使用它的算法同学一起核对。
+
+| 要记录的内容 | 在这次请求里怎样表达 |
+|:---|:---|
+| 对象与关系 | 一条创意关联四个候选素材，本次选中其中一个。候选清单和选中结果是两个不同的业务对象。 |
+| 产生过程 | 哪个服务返回清单，预测读取了哪几项，日志写入了哪几项，训练又从哪个字段取值。 |
+| 生效规则 | 对这个模型、这个场景、这个时间段，业务约定取什么，预测和训练各自实际执行了什么。 |
+
+这三部分分别对应静态数据模型、行为模型和规则模型。从配置、代码和日志里，我可以反推程序怎样取值。最值得补的，是一份能独立核验程序结果的业务约定。
+
+我会从名字改起。把“素材列表”拆成“候选素材前三项”和“本次选中素材”，分别写清权威来源、顺序、数量、缺失处理、负责人和生效时间。再为第一项加一条验收样例，只有两个候选时就保留两个。测试时把原始清单也带上，就能区分“本来只有两个”和“中途丢了一个”。
+
+## 同样是三个变一个，先查哪一步？
+
+现在让预测取到 A、B、C，训练只得到 B。过去我会先翻两侧的配置。回看不同类型的问题，我更愿意先找一份中间记录，看候选清单写入训练日志的那一刻还剩什么。
+
+| 观察到的证据 | 下一步怎么验证 |
+|:---|:---|
+| 日志里仍有完整清单，训练抽取时只读了当前素材 | 固定输入，只切换抽取规则，看能否从 B 恢复为 A、B、C。 |
+| 写入前有完整清单，写出后只剩 B | 保持抽取逻辑不变，回放写日志时的过滤和裁剪过程。 |
+| 只拿到两端结果，中间记录缺失 | 保留两种可能，先补写入前后的记录。日志没取到，不能据此认定字段被删除。 |
+
+这张表也改变了我对诊断数据集的看法。如果只存最终结果和一句根因，前两行给诊断工具的输入完全相同，参考答案却不同。再多收集几百条这样的样本，也没有补上做判断所需的那份证据。
+
+我会把它们放在同一组测试里，再加两条反例。一条去掉中间记录，验证工具能否说清目前只能确认到哪一步。另一条保留所有运行记录，只改变业务约定，验证它是否会跟着改变修复建议。**能找到差异、能解释机制、能判断该改谁，要分开验收。**
+
+## 一份数据为什么要存好几次？
+
+一份候选清单可能同时存在于在线存储、请求日志和训练样本里。在线存储需要快，日志要保留当时的状态，训练样本要支持批量读取。只看字段名和内容，三份数据像是重复的。如果为了节省空间删掉请求快照，第二天再查最新的清单，连昨天有哪些候选都可能说不清。
+
+做特征生产管控时，我们可以沿任务依赖查看上游字段、计算逻辑、运行耗时和资源消耗。今天再看重复计算，我会先把用途和时点加进去。
+
+- **值得合并的计算。** 两个任务各自读同一批事件，使用同样的窗口、去重和过滤规则，更新频率也相同。先用一段历史数据双跑，核对迟到、重复和窗口边界，再评估是否共用一个产物。
+- **值得保留的副本。** 最新清单供线上查询，请求快照供事后复现。两者分别标明用途、版本、保留期和消费者。只在用途允许的范围内保留必要字段。
+
+还有一种差异，即使只剩一条生产链路也会发生。[第二篇的点击案例](https://xufengye86.github.io/feature-consistency/#time)里，用户在 10:09:58 点击，模型在 10:10:00 读取，点击到 10:10:03 才可见。事后按发生时间重算，会比模型当时多算一次。
+
+这里有两件可以分别做的事。保留预测时的输入，能让训练用上当时那份数据。缩短从点击发生到线上可读的时间，才有机会让下一次预测更早用上新信息。即使前一件事已经做好，后一件事仍需要独立监控。
+
+过去排查时延，我会拆开看加工、质检、发布各自花了多久。现在我还想加一次从消费端发起的抽查。挑一条已发布的更新，记录它的版本和首次可读时间。要是发布完成后模型还在读旧值，就接着查同步、加载和缓存，避免把精力都花在给计算任务提速上。
+
+## 一张 98% 的日报，能回答什么？
+
+再看一个管理上的问题。假设今天选了 100 项特征做检查，其中 90 项产出了比对结果。85 项实测达标，5 项异常。到开会时，异常里有 3 项已经标了修复或豁免，还有 2 项待处理。
+
+如果用总数减去待处理项，再除以总数，报表上就会出现 98%。而维护模型的人更想知道，那 10 项为什么没有结果？已经处理的 3 项里，有几项在新流量上复验通过了？
+
+| 问题 | 这份日报能给出的答案 |
+|:---|:---|
+| 计划检查的特征，有多少真正完成了比对？ | 90 ÷ 100 = **90%** |
+| 完成比对的特征中，有多少实测达标？ | 85 ÷ 90 ≈ **94.44%** |
+| 有多少特征没有挂着待处理异常？ | 98 ÷ 100 = **98%** |
+
+三行都是按特征项计数。要回答“有多少次请求的输入相等”，还得用配对成功的请求记录另算。假如一个业务场景的样本全都没有进来，其他场景再大的样本量也证明不了它正常。
+
+我会在日报里保留当天的原始结果，另外记录谁在何时修复、豁免或重新打开问题。周五关闭的工单，不该改写周一早晨看到的质量。对暂时接受的差异，写清适用流量、确认人和复查日期。
+
+还有一项值得和一致率并排看的指标，叫**默认值填充率**。原始向量查不到时，系统可能补一组零。最后每条记录都有向量，甚至两端完全相同。把“查到了原始值”和“填了默认值”分开计数，才有机会在一致率下降前看到上游出了问题。
+
+## 如果重做一次，我会先改这三处
+
+我会选一项由两个模型共用、曾经发生过裁剪或迁移的用户行为序列，先做一次小范围验证。它既有更新延迟，又涉及多个消费者，足以检验下面三项改动有没有用。
+
+### 第一，给上线评审加一道能算出答案的题
+
+特征负责人和算法使用方共同写出一小组输入与预期输出，包含正常、迟到、重复、边界和缺失。用这组样本分别验证训练与预测。再故意让两侧犯同一个错误，例如同时把重试上报的行为多算一次。**如果这一次仍然通过，说明检查还没有覆盖业务正确性。**
+
+### 第二，让一次上游变更带出所有受影响的模型
+
+从准备修改的字段出发，找出依赖它的训练任务、预测服务、实验流量和回滚版本。对照配置声明和近期实际读取记录，刻意找一个从未告警的消费者。还有依赖查不清时，先保留旧版。[上一篇讨论的停产判断](https://xufengye86.github.io/feature-lifecycle/#retire)就可以用在这里。
+
+如果几个模型同时告警，我会保留各自的异常记录，验证它们是否来自同一个上游变化。确认后由上游负责人统一修复，各模型分别验收。这样既少做重复排查，也能看出有没有一个分支还没恢复。
+
+### 第三，让这次故障在下次发布前重现
+
+从已经核实的案例中，留下一份最小输入、一条会触发问题的旧规则、一条修复后的规则和独立的期望结果。旧规则应当稳定触发失败，新规则要通过同一组测试。发布后再看受影响流量的实际读值、有效样本量、新鲜度和默认值比例，确认没有靠减少可比样本让指标变好。
+
+我会单独留出一批案例评估诊断工具，把同一案例的相似变体放在同一组，避免测试时从知识库里直接检索到答案。复盘会上，除了问“这次排查用了多久”，再问一次“同样的改动下周再来，哪一道检查会把它拦住？”
+
+回到最初那条只剩 B 的记录。如果只能给这个项目增加一个测试，我会把它放进每次发布前的检查里。输入仍是 A、B、C、D，业务约定仍是取前三项，让训练和预测同时只返回 B。
+
+> 这一次，我希望两边的比对通过，发布检查失败。失败信息里写明，按这版业务约定，还缺 A 和 C。
+</script><script>const $=s=>document.querySelector(s),all=s=>Array.from(document.querySelectorAll(s));
+const html=document.documentElement,theme=$('#theme');
+const setMode=dark=>{
+ html.dataset.theme=dark?'dark':'light';
+ theme.setAttribute('aria-label',dark?'切换至浅色':'切换至深色');
+ theme.innerHTML=dark?$('#sun').innerHTML:$('#moon').innerHTML;
+};
+setMode(html.dataset.theme==='dark');
+theme.onclick=()=>{setMode(html.dataset.theme!=='dark');try{localStorage.setItem('notes-theme',html.dataset.theme)}catch{}};
+const menu=$('dialog');
+$('#directory').onclick=()=>menu.showModal();
+menu.onclick=e=>{if(e.target.closest('a,button')||e.target===menu)menu.close()};
+const links=all('.toc a'),heads=all('section'),meter=$('#meter');
+function progress(){
+ const range=Math.max(1,html.scrollHeight-innerHeight);
+ meter.style.width=(Math.min(scrollY/range,1)*100)+'%';
+ let mark=heads.filter(s=>s.getBoundingClientRect().top<145).pop()||heads[0];
+ if(scrollY>=range-2)mark=heads[heads.length-1];
+ links.forEach(a=>{if(a.hash==='#'+mark.id)a.setAttribute('aria-current','true');else a.removeAttribute('aria-current')});
+}
+addEventListener('scroll',progress,{passive:true});addEventListener('resize',progress);progress();
+all('.download').forEach(a=>a.onclick=e=>{
+ const md=$('#notetext').textContent;
+ const href=URL.createObjectURL(new Blob([md],{type:'text/markdown;charset=utf-8'}));
+ a.href=href;setTimeout(()=>URL.revokeObjectURL(href),2500)
+});
+all('.print').forEach(b=>b.onclick=()=>{menu.close();window.print()});
+;(()=>{
+  const root=document.getElementById('material-lab');
+  if(!root) return;
+  const rows=root.querySelectorAll('.ml-row');
+  const result=root.querySelector('.ml-result');
+  const materials=['A','B','C','D'];
+  function render(){
+    const selected={};
+    rows.forEach(row=>{
+      const rule=row.querySelector('input:checked').value;
+      const list=rule==='first'?materials.slice(0,3):['B'];
+      selected[row.dataset.side]=list.join('、');
+      row.querySelector('.ml-values').replaceChildren(...list.map(value=>{
+        const item=document.createElement('b');
+        item.textContent=value;
+        return item;
+      }));
+    });
+    const {spec,serve,train}=selected;
+    const fix=serve===train?(serve===spec?'none':'both'):(serve===spec?'train':'serve');
+    const verdict={
+      both:['两端一致，但都偏离了约定','预测和训练都取了 '+serve+'。按照约定，两端都应该取 '+spec+'。'],
+      none:['两端一致，都符合约定','预测和训练都取了 '+spec+'，与这次请求的业务约定相符。'],
+      train:['应调整训练侧','预测按约定取了 '+spec+'，训练却取了 '+train+'。'],
+      serve:['应调整预测侧','训练按约定取了 '+spec+'，预测却取了 '+serve+'。']
+    }[fix];
+    result.dataset.fix=fix;
+    result.querySelector('strong').textContent=verdict[0];
+    result.querySelector('p').textContent=verdict[1];
+  }
+  root.addEventListener('change',render);
+  root.querySelector('.reset').addEventListener('click',()=>{
+    root.querySelectorAll('input').forEach(input=>{input.checked=input.defaultChecked});
+    render();
+  });
+  render();
+  root.hidden=false;
+})();
+progress();</script>
+</body></html>

@@ -2,6 +2,12 @@
 
 用可以复算的小案例，记录数据分析和人工智能里的关键问题。案例均为教学构造。
 
+## 第四篇 · 特征一致性项目复盘
+
+**[训推一致了，特征就对了吗？](https://xufengye86.github.io/feature-governance/)** · [Markdown](./feature-governance/feature-governance.md)
+
+训练和预测都只取了 B。切换素材规则，判断该改哪一端，再看看一张 98% 的质量日报。
+
 ## 第三篇 · 逆向建模与领域本体
 
 **[问题修好了，旧版特征能下线吗？](https://xufengye86.github.io/feature-lifecycle/)** · [Markdown](./feature-lifecycle/feature-lifecycle.md)
